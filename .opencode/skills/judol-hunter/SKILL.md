@@ -1,0 +1,130 @@
+---
+name: judol-hunter
+description: >
+  Hunting & verification of Indonesian online-gambling domains (judol) for the
+  IMPHNEN anti-judol hackathon. The agent hunts candidates (SearXNG, dorks,
+  crawls, CT logs) and executes probing, classification, and submission export
+  via the Rust binary `judol-hunter`. Use when: hunting gambling domains,
+  verifying candidate batches, preparing or exporting submission entries.
+---
+
+# Judol Hunter Protocol
+
+The agent is the hunter; the Rust binary is the deterministic muscle. Every
+entry in the final results bank must pass probe + classification — externally
+sourced domains never enter the final bank directly, because the contest
+deliverable is evidence of our own hunting (jury-assessed).
+
+## ENV
+
+- `JUDOL_DB` — SQLite path, default `./data/hunter.db`
+- `JUDOL_LLM_BASE_URL`, `JUDOL_LLM_API_KEY`, `JUDOL_LLM_MODEL` —
+  OpenAI-compatible endpoint for the L2 verifier
+
+## Binary `judol-hunter`
+
+Reference build: `reference/bin/judol-hunter` — path relative to this skill's
+directory (build v0.4, 2026-11-26, linux x86_64). Rebuild from repo root:
+`cargo build --release` in `crates/judol-hunter`, then copy the binary into
+`reference/bin/`.
+
+| Subcommand | Function |
+|---|---|
+| `canon <entry>` | canonical key per panitia deduplication rules |
+| `dedupe` | stdin (1 entry/line) → unique canonical keys on stdout, dup-count on stderr |
+| `probe [--concurrency N]` | stdin candidates → async GET → content cards → DB |
+| `classify` | L1 score (weighted lexicon + structural priors) → label ok/doubt/drop |
+| `verify [--limit N]` | send doubt-zone entries to the L2 LLM → verdicts stored in DB |
+| `export [--batch 20] [--recheck-hours 6] [--mark] [--fresh-only-override]` | print eligible entries in batches; `--mark` flags them exported; `--fresh-only-override` widens the freshness gate to ~1 year (testing/dry-run) |
+| `recheck` | stdin keys → stamps `ts_recheck` (proof of liveness) |
+| `stats` | funnel summary: total / 200 / cards / labels / verdicts / eligible |
+
+Architecture details: `reference/docs/ARCHITECTURE.md`.
+
+## `probe` input/output contract
+
+Stdin: one candidate per line, format `url<TAB>source`. Blank lines and lines
+starting with `#` are skipped. Scheme-less URLs become `https://`. **The
+separator must be TAB, never a space** — a space yields an invalid URL
+(status `-3`).
+
+`final_status` codes: `200` HTML success; `1` success but non-HTML; `310`
+too many redirects; `-1` DNS/connect failure; `-2` timeout; `-3` other.
+
+## Workflow
+
+### 1. Seed curation (initial + daily refresh)
+
+Two input paths converge on the same gate; neither skips dedupe + probe:
+
+- **Path B — from-zero field research (primary).** Mine SearXNG JSON metadata
+  four ways: SERP harvesting (each result's `parsed_url` host is a candidate),
+  snippet mining (promotion text carries naked sister domains — regex-extract
+  domain tokens from `title`/`content`, not just the result URL), hop-chaining
+  (probe a hit, queue its content card's external hosts as next-round
+  candidates), and query expansion (vocabulary of verified hits feeds the next
+  dork orbit). Every candidate keeps provenance: query + engine + result URL.
+- **Path A — community blocklists (secondary).** Download sources listed in
+  `reference/docs/SOURCES.md`, then curate:
+
+```
+cat *.txt | judol-hunter dedupe > pool_seed.txt
+```
+
+Path A is training/evaluation/calibration material only, disclosed to the
+judges — it never enters the final results bank directly. Path B discoveries,
+after passing the full pipeline, are the final bank. Details in
+`reference/docs/SOURCES.md`.
+
+### 2. Hunt
+
+Full strategy and query playbook: `reference/docs/HUNT_STRATEGY.md`.
+Essentials: SearXNG self-hosted (`http://localhost:8888/search?q=...&format=json`;
+setup in the strategy doc) is the designated main engine with rotating
+downstream engines — **until the operator confirms it is deployed, do not
+assume the endpoint is live; fall back to whatever search surface works and
+note the substitution in the source annotation**. Broad dork and keyword-orbit
+variation including typos and colloquial blends. CT logs are useful only for
+custom domains (Cloudflare wildcard certs are invisible to them). Common Crawl
+for link graphs. Targets are NOT limited to `.go.id` — parasites nest on any
+high-authority host.
+
+Record every candidate with its `source` (dork query / referring page) in
+`data/candidates/YYYY-MM-DD-*.txt`. Source trails feed the jury report.
+
+### 3. Probe & classify
+
+Feed candidates to `probe`, then `classify`. Content cards (title, og:*,
+external hosts, text, raw head) land in the DB automatically. Official hosts
+(`.go.id`/`.sch.id`/`.ac.id`/`.mil.id`) are categorized as victims: at most
+label `doubt` for investigation, never exported.
+
+### 4. Verify (doubt zone)
+
+`verify` sends only the doubt zone to the LLM, with the content card as prompt.
+Judol pages frequently disguise their titles as scientific/news text, so the
+reviewer focuses on body copy, promo language, and asset hosts. Verdicts with
+confidence and reason are stored in the DB.
+
+### 5. Export & submit
+
+`export` emits entries passing every gate: final 200 HTML, complete content
+card, L1 ok (or doubt with L2 verdict `judol` at confidence ≥ 0.55), recheck
+within the required window, not yet submitted, not a victim host, and conforming
+to panitia formatting (https, no port/userinfo/IP/localhost, ≤ 300 chars).
+Canonical keys always come from the binary — never hand-built. Submit in
+batches of 20 links spaced 3 seconds apart, then mark `submitted` in the DB.
+
+### 6. Report
+
+Funnel numbers (candidates → alive → passed → submitted), overlap with
+`pool_eval`, operator-cluster examples, and the source trail per finding.
+
+## Invariants
+
+1. IPs are never stored or emitted.
+2. The canonical key from `canon` is the sole basis for deduplication.
+3. No entry passes without a content card.
+4. Victim hosts (go/sch/ac/mil) and operator domains are different categories;
+   victims are never exported.
+5. Any level of uncertainty falls to the L2 zone, never subjective guessing.

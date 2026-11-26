@@ -1,0 +1,23 @@
+[package]
+name = "judol-hunter"
+version = "0.4.0"
+edition = "2021"
+description = "Judol hunting harness: canon, dedupe, probe, classify, verify, export"
+
+[[bin]]
+name = "judol-hunter"
+path = "src/main.rs"
+
+[dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip", "http2", "json"] }
+rusqlite = { version = "0.31", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+clap = { version = "4", features = ["derive"] }
+regex = "1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

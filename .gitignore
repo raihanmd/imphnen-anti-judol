@@ -1,0 +1,9 @@
+# Secrets & runtime artifacts
+.env
+data/
+
+# Rust
+crates/judol-hunter/target/
+
+# OS/editor noise
+.DS_Store
