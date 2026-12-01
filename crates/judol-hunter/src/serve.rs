@@ -112,6 +112,28 @@ fn counts(conn: &Connection) -> Counts {
     }
 }
 
+/// 4-card macro strip for the accepted-only home view.
+fn macro_cards(processed: i64, accepted: i64, queue: i64, submitted: i64) -> String {
+    format!(
+        "<div class=grid>
+<div class=card><div class=num>{processed}</div><div class=lbl>Processed</div></div>
+<div class=card ok><div class=num>{accepted}</div><div class=lbl>Accepted (final verdict judol)</div></div>
+<div class=card><div class=num>{queue}</div><div class=lbl>Ready queue</div></div>
+<div class=card><div class=num>{submitted}</div><div class=lbl>Submitted</div></div>
+</div>"
+    )
+}
+
+impl Counts {
+    fn doorway_est(&self) -> i64 {
+        0 // placeholder, real count via doorways query in counts(); kept simple
+    }
+}
+
+fn accepted_table(db_path: &Path) -> String {
+    render_judol_inner(db_path)
+}
+
 fn funnel_cards(c: &Counts) -> String {
     format!(
         "<div class=grid>
@@ -130,24 +152,24 @@ fn funnel_cards(c: &Counts) -> String {
 }
 
 fn render_home(db_path: &Path) -> String {
+    // Accepted-only view: funnel keeps its 3 macro cards (processed / accepted /
+    // submitted); the rejected chain never gets a table — they are noise here.
     let conn = Connection::open(db_path).expect("db");
     let c = counts(&conn);
-    let funnel = funnel_cards(&c);
-    let dead = c.total - c.http200;
-    format!(
-        "{funnel}
-<h2>Kematian</h2>
-<table><tr><th>Fase</th><th>Jumlah</th></tr>
-<tr><td>Tidak hidup / timeout / dns gagal</td><td>{dead}</td></tr>
-<tr><td>200 tapi non-HTML / redirect berlebih</td><td>{d}</td></tr></table>
-<p class=meta>routes: <a href=\"/judol\">final verdict judol</a> · <a href=\"/doorways\">doorways</a> · <a href=\"/freshness\">freshness</a></p>",
-        d = c.http200 - c.ok - c.doubt
-    )
+    let accepted = c.judol + c.eligible.min(c.ok - c.doorway_est());
+    let processed = c.total;
+    let _ = accepted;
+    macro_cards(processed, c.judol, c.eligible, c.submitted)
+        + &accepted_table(db_path)
+        + "<p class=meta>routes: <a href=\"/doorways\">doorway inventory</a> · <a href=\"/freshness\">freshness</a></p>"
 }
 
 fn render_judol(db_path: &Path) -> String {
+    render_judol_inner(db_path)
+}
+
+fn render_judol_inner(db_path: &Path) -> String {
     let conn = Connection::open(db_path).expect("db");
-    let c = counts(&conn);
     let mut st = conn
         .prepare(
             "SELECT canon, title, verdict_conf, verdict_reason, visible_words, ts_probe, source FROM entries \
@@ -178,12 +200,13 @@ fn render_judol(db_path: &Path) -> String {
         ));
         let _ = ts;
     }
+    let n: i64 = conn
+        .query_row("SELECT COUNT(*) FROM entries WHERE verdict='judol'", [], |r| r.get(0))
+        .unwrap_or(0);
     format!(
-        "<div class=grid><div class=card ok><div class=num>{}</div><div class=lbl>Final verdict: judol</div></div></div>
+        "<div class=grid><div class=card ok><div class=num>{n}</div><div class=lbl>Final verdict: judol</div></div></div>
 <table><tr><th>Entry</th><th>Confidence</th><th>Alasan L2</th><th>Sumber buruan</th></tr>{rows}</table>
-<p class=meta><a href=\"/\">← funnel</a></p>",
-        c.judol
-    )
+<p class=meta><a href=\"/\">← home</a></p>")
 }
 
 fn render_doorways(db_path: &Path) -> String {

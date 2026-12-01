@@ -26,9 +26,30 @@ fn api_url(base: &str) -> String {
 
 fn extract_json_object(s: &str) -> Option<Value> {
     let trimmed = s.trim();
-    let start = trimmed.find('{')?;
-    let end = trimmed.rfind('}')?;
-    serde_json::from_str(&trimmed[start..=end]).ok()
+    if let (Some(start), Some(end)) = (trimmed.find('{'), trimmed.rfind('}')) {
+        if let Ok(v) = serde_json::from_str::<Value>(&trimmed[start..=end]) {
+            return Some(v);
+        }
+    }
+    // tolerant fallback: "verdict":"judol" / verdict: judol / verdict=judol
+    // appearing anywhere in a chatty reply (rule-broken LLM responses).
+    let re = regex::Regex::new(
+        r#"(?i)verdict\s*[:=]\s*[\\"\`]*([a-z]+)"#,
+    )
+    .ok()?;
+    let caps = re.captures(trimmed)?;
+    let verdict = caps.get(1)?.as_str().to_ascii_lowercase();
+    if !["judol", "bukan"].contains(&verdict.as_str()) {
+        return None;
+    }
+    let conf_re = regex::Regex::new(r#"(?i)(?:confidence|conf)\s*[:=]\s*(0?\.\d+|1(?:\.0+)?)"#).ok()?;
+    let conf = conf_re
+        .captures(trimmed)
+        .and_then(|c| c.get(1))
+        .and_then(|m| m.as_str().parse::<f64>().ok())
+        .unwrap_or(0.0);
+    let reason = trimmed.chars().take(140).collect::<String>();
+    Some(serde_json::json!({"verdict": verdict, "confidence": conf, "reason": reason}))
 }
 
 const SYSTEM_PROMPT: &str = "\
@@ -49,7 +70,7 @@ async fn ask(client: &reqwest::Client, base: &str, key: &str, model: &str, conte
     let payload = json!({
         "model": model,
         "temperature": 0.0,
-        "max_tokens": 160,
+        "max_tokens": 1500,
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": content}
@@ -71,6 +92,16 @@ async fn ask(client: &reqwest::Client, base: &str, key: &str, model: &str, conte
     let content = body
         .pointer("/choices/0/message/content")
         .and_then(|c| c.as_str())
+        .filter(|c| !c.trim().is_empty())
+        .or_else(|| {
+            body.pointer("/choices/0/message/reasoning_content")
+                .and_then(|c| c.as_str())
+        })
+        .or_else(|| {
+            // some backends nest content under tool_calls when tools accidentally triggered
+            body.pointer("/choices/0/message/tool_calls/0/function/arguments")
+                .and_then(|c| c.as_str())
+        })
         .ok_or_else(|| format!("unexpected shape: {}", body))?;
     let parsed = extract_json_object(content).ok_or_else(|| format!("non-json reply: {content:.200}"))?;
     Ok(parsed)
@@ -86,7 +117,7 @@ pub async fn run(db_path: &Path, limit: usize) -> Result<usize, String> {
         let mut stmt = conn
             .prepare(
                 "SELECT canon, title, og_site_name, ext_hosts, text_sample FROM entries \
-                 WHERE l1_label='doubt' AND verdict='' LIMIT ?1",
+                 WHERE verdict='' AND l1_label IN ('doubt','ok') LIMIT ?1",
             )
             .map_err(|e| e.to_string())?;
         let mapped = stmt
