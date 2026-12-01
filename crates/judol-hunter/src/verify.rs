@@ -34,12 +34,12 @@ fn extract_json_object(s: &str) -> Option<Value> {
     // tolerant fallback: "verdict":"judol" / verdict: judol / verdict=judol
     // appearing anywhere in a chatty reply (rule-broken LLM responses).
     let re = regex::Regex::new(
-        r#"(?i)verdict\s*[:=]\s*[\\"\`]*([a-z]+)"#,
+        r#"(?i)verdict\s*[:=]\s*[\\"\`]*(judol|bukan|ref)"#,
     )
     .ok()?;
     let caps = re.captures(trimmed)?;
     let verdict = caps.get(1)?.as_str().to_ascii_lowercase();
-    if !["judol", "bukan"].contains(&verdict.as_str()) {
+    if !["judol", "bukan", "ref"].contains(&verdict.as_str()) {
         return None;
     }
     let conf_re = regex::Regex::new(r#"(?i)(?:confidence|conf)\s*[:=]\s*(0?\.\d+|1(?:\.0+)?)"#).ok()?;
@@ -49,7 +49,20 @@ fn extract_json_object(s: &str) -> Option<Value> {
         .and_then(|m| m.as_str().parse::<f64>().ok())
         .unwrap_or(0.0);
     let reason = trimmed.chars().take(140).collect::<String>();
-    Some(serde_json::json!({"verdict": verdict, "confidence": conf, "reason": reason}))
+    let mut targets: Vec<String> = Vec::new();
+    if verdict == "ref" {
+        if let Ok(v) = serde_json::from_str::<Value>(&trimmed) {
+            if let Some(arr) = v.get("targets").and_then(|t| t.as_array()) {
+                for t in arr.iter().filter_map(|x| x.as_str()).take(5) {
+                    let t = t.to_ascii_lowercase();
+                    if t.contains('.') && !t.is_empty() {
+                        targets.push(t);
+                    }
+                }
+            }
+        }
+    }
+    Some(serde_json::json!({"verdict": verdict, "confidence": conf, "reason": reason, "targets": targets}))
 }
 
 const SYSTEM_PROMPT: &str = "\
@@ -147,6 +160,7 @@ pub async fn run(db_path: &Path, limit: usize) -> Result<usize, String> {
         match ask(&client, &base, &key, &model, &content).await {
             Ok(v) => {
                 let verdict = v.get("verdict").and_then(|x| x.as_str()).unwrap_or("").to_string();
+                let mut enqueue_targets: Vec<String> = Vec::new();
                 let conf = v.get("confidence").and_then(|x| x.as_f64()).unwrap_or(0.0);
                 let reason = v.get("reason").and_then(|x| x.as_str()).unwrap_or("").to_string();
                 if verdict.is_empty() {
@@ -158,8 +172,25 @@ pub async fn run(db_path: &Path, limit: usize) -> Result<usize, String> {
                     rusqlite::params![verdict, conf, reason, k],
                 )
                 .map_err(|e| e.to_string())?;
+                if verdict == "ref" {
+                    if let Some(Value::Array(arr)) = v.get("targets") {
+                        for t in arr.iter().filter_map(|x| x.as_str()).take(5) {
+                            enqueue_targets.push(t.to_string());
+                        }
+                    }
+                    for t in &enqueue_targets {
+                        let _ = conn.execute(
+                            "INSERT INTO ref_targets (host, referred_by, ts, enqueued) VALUES (?1, ?2, strftime('%s','now'), 0)
+                             ON CONFLICT(host) DO NOTHING",
+                            rusqlite::params![t, k],
+                        );
+                    }
+                }
                 judged += 1;
                 eprintln!("verdict[{k}] = {verdict} ({conf:.2}) :: {reason}");
+                if !enqueue_targets.is_empty() {
+                    eprintln!("  ↳ ref-targets[{k}]: {:?}", enqueue_targets);
+                }
             }
             Err(e) => eprintln!("!err [{k}]: {e}"),
         }

@@ -37,6 +37,13 @@ pub fn open(path: &Path) -> Connection {
         );
         CREATE INDEX IF NOT EXISTS idx_entries_label ON entries(l1_label);
         CREATE INDEX IF NOT EXISTS idx_entries_verdict ON entries(verdict);
+
+        CREATE TABLE IF NOT EXISTS ref_targets (
+            host        TEXT PRIMARY KEY,      -- external host believed to BE the judol lander
+            referred_by TEXT DEFAULT '',       -- canon of the ref page that revealed it
+            ts          INTEGER DEFAULT 0,
+            enqueued    INTEGER DEFAULT 0      -- 1 once pushed through probe
+        );
         "#,
     )
     .expect("schema");

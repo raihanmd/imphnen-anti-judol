@@ -69,6 +69,8 @@ enum Cmd {
         #[arg(long, default_value_t = true)]
         emit_slugs: bool,
     },
+    /// Emit un-enqueued ref_targets as probe-ready lines and mark them enqueued
+    SyncTargets,
     /// Union shard DBs into the master DB (canon key identity; master wins)
     MergeShards {
         /// shard DB paths (space-separated in quotes or repeated flag)
@@ -237,6 +239,25 @@ async fn main() {
                 Ok((cands, pages)) => eprintln!("tgmine: {cands} candidates from {pages} pages (hops={hops})"),
                 Err(e) => { eprintln!("tgmine error: {e}"); std::process::exit(1); }
             }
+        }
+
+        Cmd::SyncTargets => {
+            let conn = rusqlite::Connection::open(&dbp).expect("db open");
+            let rows: Vec<(String, String)> = {
+                let mut st = conn
+                    .prepare("SELECT host, referred_by FROM ref_targets WHERE enqueued=0 ORDER BY ts DESC LIMIT 500")
+                    .expect("prepare");
+                st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+                    .expect("query_map")
+                    .filter_map(Result::ok)
+                    .collect()
+            };
+            let n = rows.len();
+            for (host, referrer) in &rows {
+                println!("https://{host}/\tref-hop:{referrer}");
+                let _ = conn.execute("UPDATE ref_targets SET enqueued=1 WHERE host=?1", [host]);
+            }
+            eprintln!("sync-targets: {n} hosts emitted");
         }
 
         Cmd::MergeShards { shards } => {
