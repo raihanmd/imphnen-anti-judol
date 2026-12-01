@@ -52,6 +52,16 @@ const FREE_HOST_SUFFIXES: &[&str] = &[
 ];
 const FREE_HOST_BONUS: f64 = 2.5;
 
+/// Mega-publishers/platforms whose EDITORIAL pages legitimately discuss
+/// gambling topics (news, tag galleries, app stores, review sites). Lexical
+/// hits there prove nothing — route to the doubt zone for L2 judgment.
+const EDITORIAL_HOSTS: &[&str] = &[
+    "bbc.com", "cnn.com", "detik.com", "kompas.com", "deviantart.com",
+    "apps.apple.com", "play.google.com", "reddit.com", "medium.com",
+    "gamesreviews.com", "quora.com", "trustpilot.com", "tirto.id",
+    "tempo.co", "idntimes.com", "popbela.com", "smartprix.com",
+];
+
 /// Social noise words that shouldn't tip legit gov/school news pages.
 const NEGATIVE_CONTEXT: &[&str] = &["berita", "universitas", "dinas ", "kementerian", "sekolah", "akreditasi"];
 
@@ -116,6 +126,14 @@ pub fn score(kanon: &str, title: &str, og_site: &str, text: &str, _host_of_page:
     } else {
         "drop"
     };
+
+    // ---- EDITORIAL GUARD -----------------------------------------------
+    // Publisher pages discussing gambling topics deserve human-grade scrutiny
+    // (L2), not lexical auto-pass.
+    if EDITORIAL_HOSTS.iter().any(|h| canon_lower == *h || canon_lower.starts_with(&format!("{h}/"))) {
+        label = "doubt";
+        return (norm, label);
+    }
 
     // ---- VICTIM GUARD -------------------------------------------------
     // .go.id/.sch.id/.ac.id are CATEGORIES OF THEIR OWN. Query-string

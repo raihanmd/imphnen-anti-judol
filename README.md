@@ -33,7 +33,11 @@ cargo build --release --manifest-path crates/judol-hunter/Cargo.toml
 # 2. Configure environment
 cp .env.example .env   # fill JUDOL_LLM_* (OpenAI-compatible) + SEARXNG_URL
 
-# 3. Hunt candidates (agent-driven — see SKILL.md; feed one per line: url<TAB>source)
+# 3. Hunt candidates via SearXNG (metadata mining: SERP + snippet domains)
+judol-hunter hunt --query "situs slot gacor link alternatif 2026" --pages 2 | \
+  judol-hunter probe --concurrency 8
+
+# (agent-driven extra candidates welcome too; feed one per line: url<TAB>source)
 printf 'https://example-post.example/page\tdemo-source' | \
   ./crates/judol-hunter/target/release/judol-hunter probe --concurrency 6
 
@@ -48,9 +52,9 @@ judol-hunter export --batch 20 --recheck-hours 6
 judol-hunter stats
 ```
 
-`SEARXNG_URL` expects a self-hosted SearXNG with JSON enabled (deployment +
-`settings.yml` caveats in `docs/HUNT_STRATEGY.md`). Until it's live, the agent
-falls back to alternate search surfaces per the skill protocol.
+`SEARXNG_URL` points at the operator's live instance
+(`https://searxng.manndev.web.id`, JSON verified). Deployment caveats and the
+local-docker fallback live in `docs/HUNT_STRATEGY.md`.
 
 ## The two-path sourcing doctrine
 

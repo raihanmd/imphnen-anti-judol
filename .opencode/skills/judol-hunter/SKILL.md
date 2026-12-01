@@ -20,6 +20,7 @@ deliverable is evidence of our own hunting (jury-assessed).
 - `JUDOL_DB` — SQLite path, default `./data/hunter.db`
 - `JUDOL_LLM_BASE_URL`, `JUDOL_LLM_API_KEY`, `JUDOL_LLM_MODEL` —
   OpenAI-compatible endpoint for the L2 verifier
+- `SEARXNG_URL` — live SearXNG instance (JSON verified open, 2026-11-28)
 
 ## Binary `judol-hunter`
 
@@ -32,6 +33,7 @@ directory (build v0.4, 2026-11-26, linux x86_64). Rebuild from repo root:
 |---|---|
 | `canon <entry>` | canonical key per panitia deduplication rules |
 | `dedupe` | stdin (1 entry/line) → unique canonical keys on stdout, dup-count on stderr |
+| `hunt [--query Q | --queries-file F] [--pages N] [--language id] [--delay-ms 800]` | SearXNG metadata miner → candidate lines (`url<TAB>source`), SERP + snippet-mined sister domains, denoised (platforms/files drop-listed) |
 | `probe [--concurrency N]` | stdin candidates → async GET → content cards → DB |
 | `classify` | L1 score (weighted lexicon + structural priors) → label ok/doubt/drop |
 | `verify [--limit N]` | send doubt-zone entries to the L2 LLM → verdicts stored in DB |
@@ -79,11 +81,10 @@ after passing the full pipeline, are the final bank. Details in
 ### 2. Hunt
 
 Full strategy and query playbook: `reference/docs/HUNT_STRATEGY.md`.
-Essentials: SearXNG self-hosted (`http://localhost:8888/search?q=...&format=json`;
-setup in the strategy doc) is the designated main engine with rotating
-downstream engines — **until the operator confirms it is deployed, do not
-assume the endpoint is live; fall back to whatever search surface works and
-note the substitution in the source annotation**. Broad dork and keyword-orbit
+Essentials: the hunt module queries the live SearXNG (`SEARXNG_URL`, e.g.
+`$SEARXNG_URL/search?q=...&format=json`) — the designated main engine with
+rotating downstream engines. **If the instance errors or throttles, fall back
+to whatever search surface works and note the substitution in the source annotation.** Broad dork and keyword-orbit
 variation including typos and colloquial blends. CT logs are useful only for
 custom domains (Cloudflare wildcard certs are invisible to them). Common Crawl
 for link graphs. Targets are NOT limited to `.go.id` — parasites nest on any

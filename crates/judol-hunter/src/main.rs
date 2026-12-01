@@ -3,7 +3,9 @@ mod card;
 mod classify;
 mod db;
 mod export;
+mod hunt;
 mod probe;
+mod submit;
 mod verify;
 
 use clap::{Parser, Subcommand};
@@ -51,6 +53,26 @@ enum Cmd {
     },
     /// Register a recheck timestamp for entries (stdin keys) — freshness proof
     Recheck,
+    /// Drain eligible bank into paced batches via a FormDriver (dry-run today)
+    SubmitDrain {
+        #[arg(long, default_value_t = 1)]
+        batches: usize,
+    },
+    /// SearXNG hunt: query -> candidate lines (url<TAB>source)
+    Hunt {
+        /// Single query (repeatable not needed; use --queries-file for many)
+        #[arg(long)]
+        query: Option<String>,
+        /// File with one query per line (# comments allowed)
+        #[arg(long)]
+        queries_file: Option<PathBuf>,
+        #[arg(long, default_value_t = 1)]
+        pages: usize,
+        #[arg(long, default_value = "id")]
+        language: String,
+        #[arg(long, default_value_t = 800)]
+        delay_ms: u64,
+    },
     /// Funnel summary: counts by stage
     Stats,
 }
@@ -168,6 +190,49 @@ async fn main() {
                 Ok(n) => eprintln!("recheck: {n} touched"),
                 Err(e) => {
                     eprintln!("recheck error: {e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+
+        Cmd::SubmitDrain { batches } => {
+            struct DryRun;
+            impl submit::FormDriver for DryRun {
+                async fn submit_batch(&self, b: &submit::Batch) -> Result<Vec<Result<(), String>>, String> {
+                    Ok(b.entries.iter().map(|_| Ok(())).collect())
+                }
+            }
+            match submit::drain(&dbp, &DryRun, submit::BatchWindow::default(), batches).await {
+                Ok((ok, fail)) => eprintln!("submit-drain(dry): {ok} ok / {fail} fail — portal driver TODO after Burp trace"),
+                Err(e) => { eprintln!("submit-drain error: {e}"); std::process::exit(1); }
+            }
+        }
+
+        Cmd::Hunt { query, queries_file, pages, language, delay_ms } => {
+            let mut queries: Vec<String> = Vec::new();
+            if let Some(q) = query {
+                queries.push(q);
+            }
+            if let Some(f) = queries_file {
+                let content = std::fs::read_to_string(&f).unwrap_or_default();
+                for line in content.lines() {
+                    let l = line.trim();
+                    if !l.is_empty() && !l.starts_with('#') {
+                        queries.push(l.to_string());
+                    }
+                }
+            }
+            if queries.is_empty() {
+                eprintln!("hunt: need --query or --queries-file");
+                std::process::exit(1);
+            }
+            match hunt::run(queries, pages, &language, delay_ms).await {
+                Ok(sum) => eprintln!(
+                    "hunt done: {} queries, {}/{} candidates/results",
+                    sum.queries, sum.candidates, sum.results_seen
+                ),
+                Err(e) => {
+                    eprintln!("hunt error: {e}");
                     std::process::exit(1);
                 }
             }

@@ -27,18 +27,24 @@ Path A/B split).
    never submission entries. Export contains only enemies (operator/lander
    domains).
 
-## SearXNG runtime on the VM
+## SearXNG runtime
+
+Operator's live instance (2026-11-28, JSON verified open):
+`SEARXNG_URL=https://searxng.manndev.web.id` (from `.env`). Binary `hunt` reads
+this env var; per-request knobs: `--pages` (pageno), `--language` (default
+`id`), `--delay-ms` (courtesy spacing, default 800).
+
+Observed engines on the instance: `google cse`, `duckduckgo`. Engine selection/
+rotation stays a runtime concern (instance `settings.yml`), not binary code.
+
+Local fallback recipe, if the remote instance ever throttles:
 
 ```bash
 docker run -d --name searxng -p 8888:8080 \
   -e SEARXNG_BASE_URL=http://localhost:8888/ searxng/searxng
-# If the smoke below returns 403 for format=json, whitelist JSON first:
+# If format=json returns 403, whitelist JSON first:
 #   settings.yml → search: formats: [html, csv, rss, json]  (then restart)
-# smoke:
-curl "http://localhost:8888/search?q=slot+gacor&format=json"
 ```
-Select/limit engines in `settings.yml`. Engine rotation is a runtime concern,
-not binary code.
 
 ## Query playbooks (starters; the AI may orbit freely beyond these)
 

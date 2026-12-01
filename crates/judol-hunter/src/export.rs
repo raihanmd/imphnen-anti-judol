@@ -23,6 +23,15 @@ fn fresh_enough(ts_probe: i64, ts_recheck: i64, hours: u64, at: u64) -> bool {
     at.saturating_sub(newest) <= hours * 3600
 }
 
+/// (canon, submission-form) pairs for eligible entries — consumed by submit drain.
+pub fn eligible_submission_forms(conn: &Connection) -> Vec<(String, String)> {
+    let gates = Gates { require_recheck_within_hours: 6, mark_exported: false, recheck_url_override: None };
+    eligible_rows(conn, &gates)
+        .into_iter()
+        .map(|(k, form, _)| (k, form))
+        .collect()
+}
+
 pub fn eligible_rows(conn: &Connection, gates: &Gates) -> Vec<(String, String, String)> {
     let mut stmt = conn
         .prepare(
