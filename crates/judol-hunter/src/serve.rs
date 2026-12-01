@@ -112,22 +112,15 @@ fn counts(conn: &Connection) -> Counts {
     }
 }
 
-/// 4-card macro strip for the accepted-only home view.
-fn macro_cards(processed: i64, accepted: i64, queue: i64, submitted: i64) -> String {
+/// 3-card single-truth strip: Accepted = FINAL verdict judol (conf>=0.55).
+fn macro_cards(accepted: i64, queued: i64, submitted: i64) -> String {
     format!(
         "<div class=grid>
-<div class=card><div class=num>{processed}</div><div class=lbl>Processed</div></div>
-<div class=card ok><div class=num>{accepted}</div><div class=lbl>Accepted (final verdict judol)</div></div>
-<div class=card><div class=num>{queue}</div><div class=lbl>Ready queue</div></div>
+<div class=card ok><div class=num>{accepted}</div><div class=lbl>Confirmed judol (final verdict)</div></div>
+<div class=card><div class=num>{queued}</div><div class=lbl>Queued for confirmation</div></div>
 <div class=card><div class=num>{submitted}</div><div class=lbl>Submitted</div></div>
 </div>"
     )
-}
-
-impl Counts {
-    fn doorway_est(&self) -> i64 {
-        0 // placeholder, real count via doorways query in counts(); kept simple
-    }
 }
 
 fn accepted_table(db_path: &Path) -> String {
@@ -152,14 +145,27 @@ fn funnel_cards(c: &Counts) -> String {
 }
 
 fn render_home(db_path: &Path) -> String {
-    // Accepted-only view: funnel keeps its 3 macro cards (processed / accepted /
-    // submitted); the rejected chain never gets a table — they are noise here.
+    // SINGLE TRUTH: Accepted = verdict='judol' AND verdict_conf>=0.55.
+    // L1-ok/doubt WITHOUT final verdict = "Queued for confirmation".
     let conn = Connection::open(db_path).expect("db");
-    let c = counts(&conn);
-    let accepted = c.judol + c.eligible.min(c.ok - c.doorway_est());
-    let processed = c.total;
-    let _ = accepted;
-    macro_cards(processed, c.judol, c.eligible, c.submitted)
+    let accepted = conn
+        .query_row(
+            "SELECT COUNT(*) FROM entries WHERE verdict='judol' AND verdict_conf>=0.55",
+            [],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap_or(0);
+    let queued = conn
+        .query_row(
+            "SELECT COUNT(*) FROM entries WHERE final_status=200 AND verdict='' AND l1_label IN ('ok','doubt')",
+            [],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap_or(0);
+    let submitted = conn
+        .query_row("SELECT COUNT(*) FROM entries WHERE submitted=1", [], |r| r.get::<_, i64>(0))
+        .unwrap_or(0);
+    macro_cards(accepted, queued, submitted)
         + &accepted_table(db_path)
         + "<p class=meta>routes: <a href=\"/doorways\">doorway inventory</a> · <a href=\"/freshness\">freshness</a></p>"
 }
