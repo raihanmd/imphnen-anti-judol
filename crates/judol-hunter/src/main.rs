@@ -5,6 +5,8 @@ mod db;
 mod export;
 mod hunt;
 mod probe;
+mod tgminer;
+mod merge_shards;
 mod serve;
 mod submit;
 mod verify;
@@ -56,6 +58,23 @@ enum Cmd {
     },
     /// Register a recheck timestamp for entries (stdin keys) — freshness proof
     Recheck,
+    /// Telegram public-channel SSR miner + linktree fanout -> candidate lines
+    TgMine {
+        /// @slug or slug (repeatable)
+        #[arg(long, num_args = 1..)]
+        slugs: Vec<String>,
+        /// Slug-follow depth (0 = direct channel only)
+        #[arg(long, default_value_t = 0)]
+        hops: usize,
+        #[arg(long, default_value_t = true)]
+        emit_slugs: bool,
+    },
+    /// Union shard DBs into the master DB (canon key identity; master wins)
+    MergeShards {
+        /// shard DB paths (space-separated in quotes or repeated flag)
+        #[arg(long, num_args = 1..)]
+        shards: Vec<PathBuf>,
+    },
     /// Serve the zero-dependency dashboard over the DB
     Serve {
         #[arg(long, default_value = "127.0.0.1:8787")]
@@ -201,6 +220,34 @@ async fn main() {
                     eprintln!("recheck error: {e}");
                     std::process::exit(1);
                 }
+            }
+        }
+
+        Cmd::TgMine { slugs, hops, emit_slugs } => {
+            if slugs.is_empty() {
+                eprintln!("tgmine: need --slugs channelA channelB ...");
+                std::process::exit(1);
+            }
+            let clean: Vec<String> = slugs
+                .iter()
+                .map(|s| s.trim().trim_start_matches("@").trim_start_matches("https://t.me/s/").to_string())
+                .filter(|s| !s.is_empty())
+                .collect();
+            match tgminer::run(clean, hops, emit_slugs).await {
+                Ok((cands, pages)) => eprintln!("tgmine: {cands} candidates from {pages} pages (hops={hops})"),
+                Err(e) => { eprintln!("tgmine error: {e}"); std::process::exit(1); }
+            }
+        }
+
+        Cmd::MergeShards { shards } => {
+            if shards.is_empty() {
+                eprintln!("merge-shards: need --shards a.db b.db ...");
+                std::process::exit(1);
+            }
+            let refs: Vec<&std::path::Path> = shards.iter().map(|p| p.as_path()).collect();
+            match merge_shards::run(&dbp, &refs) {
+                Ok(sum) => eprintln!("merge: {} new rows from {} shards -> {:?}", sum.total_new, sum.shards_merged, dbp),
+                Err(e) => { eprintln!("merge error: {e}"); std::process::exit(1); }
             }
         }
 

@@ -60,9 +60,21 @@ badan, promo, host asset, dan sinyal struktural. Jawab HANYA JSON object: \
 {\"verdict\":\"judol\"|\"bukan\",\"confidence\":0.0-1.0,\"reason\":\"singkat <=120 char\"}";
 
 fn prompt_for(k: &str, title: &str, og: &str, hosts: &str, text: &str) -> String {
-    let text_clip: String = text.chars().take(2200).collect();
+    // Sanitize control chars / null bytes (observed: bbtogel2.com caused LLM 400)
+    let clean = |s: &str| -> String {
+        s.chars()
+            .filter(|c| !c.is_control() || *c == '\n' || *c == '\t')
+            .take(3000)
+            .collect()
+    };
+    let text_clip: String = clean(text).chars().take(2200).collect();
     format!(
-        "HOST: {k}\nTITLE: {title}\nOG_SITE_NAME: {og}\nEXT_HOSTS: {hosts}\nTEXT_SAMPLE:\n{text_clip}"
+        "HOST: {}\nTITLE: {}\nOG_SITE_NAME: {}\nEXT_HOSTS: {}\nTEXT_SAMPLE:\n{}",
+        clean(k),
+        clean(title),
+        clean(og),
+        clean(hosts),
+        text_clip
     )
 }
 
