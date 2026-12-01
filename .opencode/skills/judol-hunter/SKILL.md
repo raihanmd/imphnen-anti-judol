@@ -37,7 +37,8 @@ directory (build v0.4, 2026-11-26, linux x86_64). Rebuild from repo root:
 | `probe [--concurrency N]` | stdin candidates → async GET → content cards → DB |
 | `classify` | L1 score (weighted lexicon + structural priors) → label ok/doubt/drop |
 | `verify [--limit N]` | send doubt-zone entries to the L2 LLM → verdicts stored in DB |
-| `export [--batch 20] [--recheck-hours 6] [--mark] [--fresh-only-override]` | print eligible entries in batches; `--mark` flags them exported; `--fresh-only-override` widens the freshness gate to ~1 year (testing/dry-run) |
+| `export [--batch 20] [--recheck-hours 6] [--mark] [--fresh-only-override] [--include-doorways]` | print eligible entries in batches; `--mark` flags them exported; `--fresh-only-override` widens the freshness gate to ~1 year (testing/dry-run); `--include-doorways` admits intermediate pages that merely link to confirmed judol landers (default: excluded, lander is the stronger entry) |
+| `serve [--addr 127.0.0.1:8787]` | zero-dependency HTML dashboard: funnel, final-verdict-judol list (L2 reasons + source trail), doorway inventory, freshness ratio |
 | `recheck` | stdin keys → stamps `ts_recheck` (proof of liveness) |
 | `stats` | funnel summary: total / 200 / cards / labels / verdicts / eligible |
 

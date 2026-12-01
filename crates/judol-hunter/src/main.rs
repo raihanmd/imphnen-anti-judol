@@ -5,6 +5,7 @@ mod db;
 mod export;
 mod hunt;
 mod probe;
+mod serve;
 mod submit;
 mod verify;
 
@@ -50,9 +51,16 @@ enum Cmd {
         mark: bool,
         #[arg(long, default_value_t = false)]
         fresh_only_override: bool,
+        #[arg(long, default_value_t = false)]
+        include_doorways: bool,
     },
     /// Register a recheck timestamp for entries (stdin keys) — freshness proof
     Recheck,
+    /// Serve the zero-dependency dashboard over the DB
+    Serve {
+        #[arg(long, default_value = "127.0.0.1:8787")]
+        addr: String,
+    },
     /// Drain eligible bank into paced batches via a FormDriver (dry-run today)
     SubmitDrain {
         #[arg(long, default_value_t = 1)]
@@ -164,11 +172,12 @@ async fn main() {
             }
         },
 
-        Cmd::Export { batch, recheck_hours, mark, fresh_only_override } => {
+        Cmd::Export { batch, recheck_hours, mark, fresh_only_override, include_doorways } => {
             let gates = export::Gates {
                 require_recheck_within_hours: if fresh_only_override { recheck_hours.max(8760) } else { recheck_hours },
                 mark_exported: mark,
                 recheck_url_override: None,
+                include_doorways,
             };
             match export::run(&dbp, gates, batch) {
                 Ok((total, _)) => std::process::exit(if total == 0 && !mark { 0 } else { 0 }),
@@ -192,6 +201,13 @@ async fn main() {
                     eprintln!("recheck error: {e}");
                     std::process::exit(1);
                 }
+            }
+        }
+
+        Cmd::Serve { addr } => {
+            if let Err(e) = serve::run(&dbp, &addr) {
+                eprintln!("serve error: {e}");
+                std::process::exit(1);
             }
         }
 

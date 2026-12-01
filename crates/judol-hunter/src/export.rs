@@ -10,6 +10,9 @@ pub struct Gates {
     pub require_recheck_within_hours: u64,
     pub mark_exported: bool,
     pub recheck_url_override: Option<String>,
+    /// Include doorway/intermediate pages (L1-ok pages linking to an
+    /// L2-confirmed judol host — the lander is the stronger entry).
+    pub include_doorways: bool,
 }
 
 fn now() -> u64 {
@@ -25,7 +28,7 @@ fn fresh_enough(ts_probe: i64, ts_recheck: i64, hours: u64, at: u64) -> bool {
 
 /// (canon, submission-form) pairs for eligible entries — consumed by submit drain.
 pub fn eligible_submission_forms(conn: &Connection) -> Vec<(String, String)> {
-    let gates = Gates { require_recheck_within_hours: 6, mark_exported: false, recheck_url_override: None };
+    let gates = Gates { require_recheck_within_hours: 6, mark_exported: false, recheck_url_override: None, include_doorways: false };
     eligible_rows(conn, &gates)
         .into_iter()
         .map(|(k, form, _)| (k, form))
@@ -177,7 +180,7 @@ mod tests {
     #[test]
     fn eligible_flow_marks_export() {
         let conn = seeded_conn();
-        let gates = Gates { require_recheck_within_hours: 720, mark_exported: true, recheck_url_override: None };
+        let gates = Gates { require_recheck_within_hours: 720, mark_exported: true, recheck_url_override: None, include_doorways: false };
         let rows = eligible_rows(&conn, &gates);
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].1, "https://slotking777.xyz"); // canon drops trailing slash by design
