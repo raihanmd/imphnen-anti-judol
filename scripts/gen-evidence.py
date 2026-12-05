@@ -5,16 +5,17 @@ Usage: python3 scripts/gen-evidence.py <seed> [--skip-shot]
 Writes data/evidence/<stem>-{raw.html,home.png,net.json,keywords.json,cluster.json}
 Read-only against the target site.
 """
-import json, re, subprocess, sys, datetime, pathlib, collections
+import json, re, subprocess, sys, datetime, pathlib, collections, os
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 EV = pathlib.Path("data/evidence"); EV.mkdir(parents=True, exist_ok=True)
 
 
 def sh(cmd, stdin_file=None):
-    p = subprocess.run(cmd, shell=isinstance(cmd, str), capture_output=True, text=True,
+    p = subprocess.run(cmd, shell=isinstance(cmd, str), capture_output=True,
                        stdin=open(stdin_file) if stdin_file else None)
-    return (p.stdout + p.stderr).strip()
+    out = (p.stdout + p.stderr).decode("utf-8", "replace")
+    return out.strip()
 
 
 def utcnow():
@@ -104,6 +105,18 @@ def main(seed, shot=True):
     hosts = sorted({re.sub(r"^https?://", "", l).split("/")[0].lower() for l in links if l})
     if seed not in hosts:
         hosts.insert(0, seed)
+    # outbound references (mirror/brand/API hosts cited >=2x by the operator's own DOM)
+    out_cnt = collections.Counter(re.sub(r"^https?://", "", m).split("/")[0].lower()
+                                  for m in re.findall(r"https?://[^\s\"'<>]+", body))
+    GENERIC0 = ("google", "gstatic", "fonts.", "jsdelivr", "cdnjs", "unpkg", "bootstrapcdn", "w3.org",
+                "schema.org", "facebook", "twitter", "instagram.com", "youtube", "t.me", "wa.me",
+                "cloudflare", "jquery", "fontawesome", "googletagmanager", "doubleclick")
+    for h, n in out_cnt.most_common(40):
+        if n < 2 or h in hosts or any(g in h for g in GENERIC0) or h.endswith(seed):
+            continue
+        hosts.append(h)
+        if len(hosts) >= 9:
+            break
 
     TRACK = {"ga": r"UA-\d{4,}-\d+|G-[A-Z0-9]{6,}", "gtm": r"GTM-[A-Z0-9]{5,}",
              "fb_pixel": r"fbq\('init'\s*,\s*'(\d{8,})'", "hotjar": r"hjid\s*:\s*(\d{4,})",
@@ -124,7 +137,15 @@ def main(seed, shot=True):
         favh = hashlib.sha1(fav.encode(errors="ignore")).hexdigest()[:12] if fav else ""
         per_host[h] = {"trackers": ids, "favicon": favh, "bytes": len(hb)}
         sig = ["canonical-link" if h == seed else "alternate-link"]
-        members.append({"domain": h, "status": st, "signals": sig,
+        if h not in {re.sub(r"^https?://", "", l).split("/")[0].lower() for l in links}:
+            sig = ["outbound-brand-ref"]
+        cf = " (Cloudflare challenge; konten tidak terverifikasi)" if "Just a moment" in hb[:4000] else ""
+        lexhit = bool(re.search(r"slot|togel|deposit|maxwin|jackpot|casino", hb[:300000], re.I))
+        if h.startswith("www.") and h[4:] == seed:
+            continue  # same apex alias, not a cluster member
+        if sig == ["outbound-brand-ref"] and not cf and not lexhit:
+            continue  # asset/API host, bukan halaman judol
+        members.append({"domain": h, "status": st + cf, "signals": sig,
                         "tracker_ids": {k: v for k, v in ids.items()}})
 
     classes = {"alternate-link": "Hubungan deklaratif antar-domain judol (canonical/amphtml/alternate) yang ditulis operator sendiri di DOM"}
@@ -139,6 +160,37 @@ def main(seed, shot=True):
     favs = collections.Counter(d["favicon"] for d in per_host.values() if d["favicon"])
     if favs and favs.most_common(1)[0][1] >= 2:
         classes["shared-favicon-sha1"] = f"Favicon byte-identik (sha1:{favs.most_common(1)[0][0]}) pada >=2 domain"
+
+    # asset-host + contact-channel signals (independent classes)
+    GENERIC = ("google", "gstatic", "fonts.", "jsdelivr", "cdnjs", "unpkg", "bootstrapcdn",
+               "cloudflare", "jquery", "fontawesome", "w3.org", "schema.org", "facebook.net", "googletagmanager")
+    hosts_html = {}
+    for h in list(per_host):
+        hb = body if h == seed else sh(["curl", "-sSL", "-m", "15", "-A", UA, f"https://{h}/"])
+        hosts_html[h] = hb
+    def ext_assets(hb):
+        s = set()
+        for m in re.finditer(r'(?:src|href)="(https?://[^"]+)"', hb, re.I):
+            hh = re.sub(r"^https?://", "", m.group(1)).split("/")[0].lower()
+            if not any(g in hh for g in GENERIC) and not hh.endswith(seed) and hh not in hosts:
+                s.add(hh)
+        return s
+    asset_count = collections.Counter()
+    for h, hb in hosts_html.items():
+        for a in ext_assets(hb):
+            asset_count[a] += 1
+    shared_assets = [a for a, n in asset_count.items() if n >= 2]
+    if shared_assets:
+        classes["shared-asset-host"] = f"Host aset/CDN identik pada >=2 domain: {', '.join(shared_assets[:3])}"
+    for h in list(per_host):
+        hb = hosts_html.get(h, "")
+        ch = tuple(sorted(set(re.findall(r"(?:wa\.me/|api\.whatsapp\.com/send\?phone=)(\d{8,})", hb)) |
+                          set(re.findall(r"t\.me/([A-Za-z0-9_]{4,})", hb))))
+        per_host[h]["channels"] = ch
+    chans = collections.Counter(c for d in per_host.values() for c in d.get("channels", ()))
+    shared_ch = [c for c, n in chans.items() if n >= 2]
+    if shared_ch:
+        classes["shared-contact-channel"] = f"Kanal kontak identik (WA/Telegram) pada >=2 domain: {', '.join(shared_ch[:3])}"
 
     # 6. sibling discovery: brand-token candidates from confirmed list, verified by favicon/tracker match
     seed_fav = per_host[seed]["favicon"]
@@ -157,7 +209,8 @@ def main(seed, shot=True):
         t = (e.get("title") or "").lower()
         if brand and any(b in t for b in brand[:3]):
             cands.append((dom, e.get("title", "")))
-    for dom, t in cands[:12]:
+    seed_assets = {os.path.basename(m) for m in re.findall(r'(?:src|href)="([^"]+\.(?:webp|png|jpg|jpeg|svg|css))"', body, re.I)}
+    for dom, t in cands[:20]:
         import hashlib
         f = sh(["curl", "-sSL", "-m", "12", "-o", "-", f"https://{dom}/favicon.ico"])
         h = hashlib.sha1(f.encode(errors="ignore")).hexdigest()[:12] if f else ""
@@ -168,11 +221,21 @@ def main(seed, shot=True):
             if v:
                 ids[k] = v
         hit = (h and h == seed_fav) or any(v in seed_ids for vs in ids.values() for v in vs)
-        if hit:
+        assets = ext_assets(hb) if hb else set()
+        hit_asset = bool(assets & set(shared_assets)) if shared_assets else False
+        ch = set(re.findall(r"(?:wa\.me/|api\.whatsapp\.com/send\?phone=)(\d{8,})", hb)) | set(re.findall(r"t\.me/([A-Za-z0-9_]{4,})", hb))
+        hit_ch = bool(ch & set(shared_ch)) if shared_ch else False
+        a2 = {os.path.basename(m) for m in re.findall(r'(?:src|href)="([^"]+\.(?:webp|png|jpg|jpeg|svg|css))"', hb, re.I)}
+        jac = len(seed_assets & a2) / max(1, len(seed_assets | a2)) if seed_assets and a2 else 0
+        if hit or hit_asset or hit_ch or jac >= 0.6:
             per_host[dom] = {"trackers": ids, "favicon": h, "bytes": len(hb)}
             members.append({"domain": dom, "status": f"HTTP 200 (verified live); title: {t[:70]}",
-                            "signals": ["favicon-sha1-match" if h == seed_fav else "tracker-id-match"],
+                            "signals": ["favicon-sha1-match" if h == seed_fav else
+                                        ("template-assets-same" if jac >= 0.6 else "tracker-id-match")],
                             "tracker_ids": ids})
+            if jac >= 0.6:
+                classes["shared-template-assets"] = (f">=60% nama berkas aset (webp/png/css) identik antara seed dan "
+                                                     f"{dom} — template storefront yang sama, hanya brand diganti")
     if len(members) >= 10:
         classes["cluster-10-verified"] = f"{len(members)} domain terverifikasi live dengan favicon/tracker identik"
 

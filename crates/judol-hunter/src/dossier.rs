@@ -734,7 +734,7 @@ pub fn build_with_pdf_dir(
     ));
 
     // ---------- Bukti situs aktif ----------
-    tex.push_str("% %%PG_BUKTI%%\n\\section*{Bukti situs aktif saat diperiksa}\n");
+    tex.push_str("\\clearpage\n% %%PG_BUKTI%%\n\\section*{Bukti situs aktif saat diperiksa}\n");
     tex.push_str("\\textbf{Item didukung:} EVID\\_BASIC, EVID\\_ACTIVE.\\n\\n");
     if let Some(img) = home_img.as_ref() {
         tex_embed(&mut tex, &out_dir_abs, img, &format!("Screenshot halaman aktif — {} (URL dan waktu terlihat)", d.canon));
@@ -777,7 +777,7 @@ pub fn build_with_pdf_dir(
     }
 
     // ---------- Elemen judi ----------
-    tex.push_str("% %%PG_ELEMEN%%\n\\section*{Elemen judi daring yang terverifikasi}\n\\begin{itemize}\n");
+    tex.push_str("\\clearpage\n% %%PG_ELEMEN%%\n\\section*{Elemen judi daring yang terverifikasi}\n\\begin{itemize}\n");
     tex.push_str("\\textbf{Item didukung:} EVID\\_KEYWORD, EVID\\_FINGERPRINT.\\n\\n");
     if let Some(img) = home_img.as_ref() {
         tex_embed(&mut tex, &out_dir_abs, img, "Screenshot elemen judol pada halaman utama (kata kunci, deposit/WD, pasaran)");
@@ -812,7 +812,7 @@ pub fn build_with_pdf_dir(
             || !n.ip_asn_table.is_empty()
     }).unwrap_or(false);
     if !cluster_display.is_empty() || net_cluster_lines {
-        tex.push_str("% %%PG_KLASTER%%\n\\section*{Klaster operator}\n");
+        tex.push_str("\\clearpage\n% %%PG_KLASTER%%\n\\section*{Klaster operator}\n");
         tex.push_str("\\textbf{Item didukung:} KLASTER\\_SIG1, KLASTER\\_3, LINK\\_ALT.\\n\\n");
         if let Some(img) = mirror_img.as_ref() {
             tex_embed(&mut tex, &out_dir_abs, img, "Screenshot halaman/tautan alternatif yang menjadi dasar klaster");
@@ -866,7 +866,11 @@ pub fn build_with_pdf_dir(
     if let Some(c) = contacts_data {
         let lines = crate::contacts::evidence_lines(c);
         if !lines.is_empty() {
-            tex.push_str("% %%PG_IDENTITAS%%\n\\section*{Identitas / kanal kontak operator}\n");
+            tex.push_str("\\clearpage\n% %%PG_IDENTITAS%%\n\\section*{Identitas / kanal kontak operator}\n");
+            tex.push_str("\\textbf{Item didukung:} LINK\\_ALT (tautan alternatif/mirror), EVID\\_FINGERPRINT.\\n\\n");
+            if let Some(img) = mirror_img.as_ref() {
+                tex_embed(&mut tex, &out_dir_abs, img, "Screenshot halaman utama yang memuat tautan alternatif/mirror (canonical/amphtml)");
+            }
             tex.push_str("Kanal terpampang yang menghubungkan seed ke entitas operator:\n\\begin{itemize}\n");
             for l in lines.iter().take(30) {
                 tex.push_str(&format!("\\item \\texttt{{{}}}\n", esc(l)));
@@ -882,7 +886,7 @@ pub fn build_with_pdf_dir(
         .collect();
     let pay_has_notes = pay_ev.map(|pe| !pe.va_prefixes.is_empty() || !pe.notes.is_empty()).unwrap_or(false);
     if !pay_rows.is_empty() || qris_parsed.is_some() || pay_has_notes {
-        tex.push_str("% %%PG_PAY%%\n\\section*{Instrumen pembayaran (halaman deposit)}\n");
+        tex.push_str("\\clearpage\n% %%PG_PAY%%\n\\section*{Instrumen pembayaran (halaman deposit)}\n");
         tex.push_str("\\textbf{Item didukung:} PAY\\_BANK, PAY\\_EWALLET, PAY\\_VA, PAY\\_QRIS.\\n\\n");
         if let Some(img) = deposit_img.as_ref() {
             tex_embed(&mut tex, &out_dir_abs, img, "Screenshot halaman deposit (rekening/e-wallet/QRIS terpampang)");

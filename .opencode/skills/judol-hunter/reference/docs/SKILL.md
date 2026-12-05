@@ -266,3 +266,27 @@ NN-<submission-id>-claims.json
 - Setelah setiap build: `.aux/.log/.out/.tex` auto-dihapus — folder hanya
   berisi `.pdf` + `-claims.json` (+ folder assets bila ada).
 - Cek cepat: `ls data/dossier-pdf/` → 01..N siap di-review satu per satu.
+
+## Bukti bergambar (WAJIB — pelajaran dari penilaian panitia)
+
+Penolakan nyata dari panitia:
+- "Tidak dapat poin: halaman bukti tidak memuat screenshot atau gambar. **Bukti wajib bergambar**."
+- "bukti di halaman yang dirujuk **belum mendukung** item ini (bukti ditemukan di halaman X)."
+
+Maka aturan produksi dossier:
+
+1. **Setiap halaman yang dirujuk claim WAJIB memuat ≥1 gambar** (screenshot).
+   Generator sudah menempelkan gambar inline di: §Bukti aktif, §Elemen judi,
+   §Klaster, §Identitas/LINK_ALT, §Pembayaran. Masing-masing diawali
+   `\clearpage` supaya heading+gambar tidak terpisah halaman.
+2. **evidence_page harus halaman yang benar-benar memuat bukti** — resolusi
+   otomatis via marker `%%PG_*%%` dari PDF terkompilasi (jangan hardcode).
+3. Tiap section menyebut eksplisit: `Item didukung: ...` agar penilai AI
+   memetakan halaman → item_code.
+4. Cek cepat sebelum submit:
+   ```bash
+   pdfimages -list NN-*.pdf        # pastikan ada gambar di tiap halaman klaim
+   ```
+   Atau pakai validator: semua claim pages ∈ image pages (tanpa kecuali).
+5. File screenshot harus dinamai `<stem>-home.png` / `<stem>-deposit.png`
+   (`stem` = domain dengan titik → underscore) di `data/evidence/`.
