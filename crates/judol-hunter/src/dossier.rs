@@ -20,8 +20,8 @@ const PREAMBLE: &str = r#"\documentclass[11pt,a4paper]{article}
 \usepackage{hyperref}
 \hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black}
 \lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,frame=single}
-\newcommand{\claimtbl}[1]{\begin{longtable}{p{3.4cm}p{9.4cm}c}
-\toprule \textbf{item\_code} & \textbf{Dasar klaim} & \textbf{Hal.} \\ \midrule #1 \bottomrule \end{longtable}}
+\newcommand{\claimtbl}[1]{\begin{longtable}{p{3.2cm}p{8.2cm}cc}
+\toprule \textbf{item\_code} & \textbf{Dasar klaim} & \textbf{Poin} & \textbf{Hal.} \\ \midrule #1 \bottomrule \end{longtable}}
 \begin{document}
 "#;
 
@@ -302,7 +302,10 @@ pub fn build_with_pdf_dir(
     );
 
     let claims_tex: String = claims.iter()
-        .map(|(code, why, pg)| format!("{} & {} & {} \\\\ \n", esc(code), esc(why), pg))
+        .map(|(code, why, pg)| {
+            let pts = point_of(code);
+            format!("{} & {} & {} & {} \\\\ \n", esc(code), esc(why), pts, pg)
+        })
         .collect();
 
     // ================= evidence images (beside tex) =================
