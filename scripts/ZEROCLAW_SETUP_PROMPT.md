@@ -51,6 +51,25 @@ melaporkan ke **"main channel"** yang sudah dikonfigurasi Hermes untukmu.
 
 ## ROTASI PUTARAN — 30 menit per putaran, tiap malam
 
+**Rotasi FOKUS antar putaran (jangan semua sekaligus di run yang sama):**
+
+| Putaran # | Fokus utama | Subcommands prioritas |
+|---|---|---|
+| Genap (2,4,6..) | **Fresh hunt + verify** | hunt → probe → classify → verify |
+| Ganjil (1,3,5..) | **Evidence enrichment** | hunt-rails --live + contact-extract + pay-extract + exposure-scan |
+| Setiap 3 putaran | **Abuse batch** | abuse-prep → abuse-send (max 10) |
+| Setiap 5 putaran | **Recheck freshness** | recheck pada 50 seed verif-judol >24h |
+| Harian jam 06:00 WIB | **TG-mine (channelEnumerator)** | tg-mine --slugs <daftar publik> |
+| Harian jam 06:30 WIB | **Sync targets** | sync-targets → probe tambahan |
+
+Rotasi ini penting: kalau semua dijalankan sekaligus, pemborosan LLM quota +
+bandwidth; dan Discord-feed jadi kurang terbaca. Setiap 30 menit SELESAIKAN
+SATU FOKUS, laporkan hasilnya, lanjut fokus berikutnya di putaran berikutnya.
+
+### Contoh subcommand per fokus:
+
+Setiap putaran menyiapkan data 3 tahap:
+
 Setiap putaran:
 
 ### 1. Fresh orbit (20 queries; rotate families — JANGAN recycle)
@@ -85,6 +104,9 @@ $B verify --limit 2000 2>>data/log/hunt.log
 
 ### 3. Enrichment (best-effort; tolerate 403/challenge)
 
+Tiga sub-langkah WAJIB untuk setiap confirmed-judol seed malam ini:
+
+**3a. Rails hunt** (persist ke `pay_blob`):
 ```bash
 for SEED in $(sqlite3 data/hunter.db \
   "SELECT DISTINCT canon FROM entries WHERE verdict='judol' AND final_status=200 \
@@ -92,6 +114,60 @@ for SEED in $(sqlite3 data/hunter.db \
   $B hunt-rails "$SEED" --live 2>>data/log/hunt.log || true
 done
 ```
+
+**3b. Contacts + SEO-tracks** (untuk dossier pagi nanti):
+```bash
+mkdir -p data/evidence
+for SEED in $SEEDS; do
+  STEM=$(echo "$SEED" | tr '.' '_')
+  UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"
+  curl -sL --max-time 20 -H "User-Agent: $UA" "https://${SEED}/" -o /tmp/seed_${STEM}.html
+  $B contact-extract --base "$SEED" < /tmp/seed_${STEM}.html \
+      > data/evidence/${STEM}-contacts.json 2>>data/log/hunt.log
+  $B pay-extract --base "$SEED" < /tmp/seed_${STEM}.html \
+      > data/evidence/${STEM}-pay.json 2>>data/log/hunt.log
+done
+```
+
+**3c. Exposure-scan** (DEEP_* claim check; targeted to old-stack seed):
+```bash
+for SEED in $SEEDS; do
+  $B exposure-scan "$SEED" --concurrency 8 2>>data/log/hunt.log | \
+    tee -a data/evidence/${SEED//./_}-exposure.json
+done
+```
+
+### 3d. ABUSE-PREP + ABUSE-SEND (ACT_TICKET flow!)
+
+Ini **high-yield** tapi butuh kehati-hatian — jangan spam. Rules:
+- Maks **10 abuse email per putaran** (courtesy anti-spam)
+- Prioritas: confirmed-judol dengan verdict_conf ≥ 0.85
+- Skip kalau sudah ada ticket di `ref_ledger` untuk seed tersebut
+- `--dry` dulu 1× untuk verifikasi, baru `--dry=false`
+
+```bash
+# Prep .eml untuk 3 confirmed high-conf tanpa existing ticket
+sqlite3 -json data/hunter.db \
+  "SELECT canon FROM entries WHERE verdict='judol' AND verdict_conf>=0.85 \
+   AND final_status=200 \
+   AND canon NOT IN (SELECT seed FROM ref_ledger) LIMIT 3" \
+  | python3 -c "import json,sys;[print(r['canon']) for r in json.load(sys.stdin)]" \
+  > /tmp/abuse_pending.txt
+
+DOMAINS=$(tr '\n' ' ' < /tmp/abuse_pending.txt)
+if [ -n "$DOMAINS" ]; then
+  $B abuse-prep --domains $DOMAINS \
+      --team "JASKDHOIASJDNKSMCNAC" \
+      --contact "security@raihanmd.xyz" \
+      --out-dir ./data/abuse_out
+  # Send via Resend
+  $B abuse-send --dir ./data/abuse_out
+fi
+```
+
+Hasil: `sent-ledger.csv` di data/abuse_out mencatat email-id sebagai
+ACT_TICKET interim ref. Jangan klaim ACT_TICKET penuh sampai provider
+membalas ticket-asli — capture via `inbound-hook` di workstation.
 
 ### 4. Digest untuk Discord
 
