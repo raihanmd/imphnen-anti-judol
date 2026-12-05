@@ -1,0 +1,161 @@
+- generic [ref=e2]:
+  - generic [ref=e3]:
+    - navigation [ref=e4]:
+      - generic [ref=e6]:
+        - link [ref=e8] [cursor=pointer]:
+          - /url: Login.aspx
+          - img "H5" [ref=e10]
+        - list [ref=e12]:
+          - listitem [ref=e13]:
+            - textbox "Username" [ref=e14]
+          - listitem [ref=e15]:
+            - textbox "Password" [ref=e16]
+          - listitem [ref=e17]:
+            - button "LOGIN" [ref=e18] [cursor=pointer]
+          - listitem [ref=e19]:
+            - button "DAFTAR" [ref=e20] [cursor=pointer]
+      - list [ref=e22]:
+        - listitem [ref=e23]:
+          - link "HOME" [ref=e24] [cursor=pointer]:
+            - /url: Login.aspx
+        - listitem [ref=e25]:
+          - link "DAFTAR" [ref=e26] [cursor=pointer]:
+            - /url: Register.aspx
+        - listitem [ref=e27]:
+          - link "TOGEL" [ref=e28] [cursor=pointer]:
+            - /url: Togel.aspx
+        - listitem [ref=e29]:
+          - link "SPORTS" [ref=e30] [cursor=pointer]:
+            - /url: Sportsbook.aspx
+        - listitem [ref=e31]:
+          - link "CASINO" [ref=e32] [cursor=pointer]:
+            - /url: Casino.aspx
+        - listitem [ref=e33]:
+          - link "SLOT" [ref=e34] [cursor=pointer]:
+            - /url: Slot.aspx
+        - listitem [ref=e35]:
+          - link "PROMO" [ref=e36] [cursor=pointer]:
+            - /url: Promo.aspx
+        - listitem [ref=e37]:
+          - link "RESULT TOGEL" [ref=e38] [cursor=pointer]:
+            - /url: DataNomor.aspx
+        - listitem [ref=e39]:
+          - link "JADWAL TOGEL" [ref=e40] [cursor=pointer]:
+            - /url: jadualutama.aspx
+    - generic [ref=e41]: Nenektogel4d Telah Hadirkan Banyak Pasaran Togel Online Terpopuler Seperti Togel Singapore, Togel Sidney, Togel Hongkong, Togel Macau Dan Masih Banyak Lainnya. Serta Kini Telah Bisa Deposit Via Qris Otomatis Dengan Minimal Deposit 5000 Ribu Rupiah Saja. Selamat Datang Di Nenektogel4d Situs Togel Online Hari Ini Terlengkap dan Link Slot Online Paling Gacor!
+  - generic [ref=e48]:
+    - generic [ref=e50]:
+      - text:  
+      - heading "DAFTAR" [level=3] [ref=e51]
+      - generic [ref=e53]:
+        - textbox "Username (Minimal 5 Character)" [ref=e55]:
+          - /placeholder: Username   (Minimal 5 Character)
+        - textbox "Password (Minimal 6 karakter.KombinasiÂ hurufÂ &Â angka)" [ref=e57]:
+          - /placeholder: Password (Minimal 6 karakter.KombinasiÂ hurufÂ &Â angka)
+        - combobox [ref=e59]:
+          - option "BCA" [selected]
+          - option "BNI"
+          - option "BRI"
+          - option "CIMB NIAGA"
+          - option "DANAMON"
+          - option "MANDIRI"
+          - option "DANA"
+        - textbox "Nama Rekening" [ref=e61]
+        - textbox "Nomor Rekening" [ref=e63]
+        - textbox "Telepon / Whatsapp" [ref=e65]
+        - textbox "Referral" [ref=e67]
+        - button "DAFTAR" [ref=e69] [cursor=pointer]
+    - generic [ref=e72]:
+      - link "nenekhoki88" [ref=e74] [cursor=pointer]:
+        - /url: https://telegram.me/nenekhoki88
+      - link "628975338464" [ref=e78] [cursor=pointer]:
+        - /url: https://api.whatsapp.com/send?phone=628975338464
+      - link [ref=e81] [cursor=pointer]:
+        - /url: https://api.whatsapp.com/send?phone=628975338464
+        - img "wa" [ref=e83]
+      - link [ref=e84] [cursor=pointer]:
+        - /url: https://flexx.to/vvipnenek
+        - img "PWA" [ref=e85]
+      - generic [ref=e86]:
+        - link [ref=e87] [cursor=pointer]:
+          - /url: https://t.me/nenekkusayang
+          - img "tele" [ref=e89]
+        - link [ref=e90] [cursor=pointer]:
+          - /url: https://bsapp.stableconnects.com/nenek/nenek_1_52.apk
+          - img "download-apk" [ref=e91]
+  - generic [ref=e92]:
+    - generic [ref=e93]:
+      - 'heading "Nenektogel4d: Togel Singapore Hari Ini | Togel | Togel Hongkong Terpercaya" [level=1] [ref=e94]'
+      - paragraph [ref=e95]:
+        - link "Nenektogel4d" [ref=e96] [cursor=pointer]:
+          - /url: https://nenektogel4d-1.com/
+        - text: adalah salah satu situs toto togel online terbaik yang dapat anda pilih sebagai tempat bermain togel singapore dan togel hongkong hari ini terpercaya. Di bandar nenektogel4d ini para pemain dapat menikmati berbagai keuntungan menarik yang pastinya berbeda dengan bandar togel online lainnya. Nah untuk mengetahui apa saja keuntungan menarik yang dapat para bettor raih, sebaiknya para bettor membaca kilas berikut ini sampai selesai.
+      - paragraph [ref=e97]:
+        - text: Nenektogel4d tentunya tidak hanya menghadirkan permainan judi
+        - link "togel" [ref=e98] [cursor=pointer]:
+          - /url: https://nenektogel4d-1.com/
+        - text: saja, namun di bandar nenektogel4d ini para bettor juga dapat menikmati permainan judi online terpopuler seperti slot gacor hari ini, casino dan sportbook. Kami menjamin bagi para bettor yang bergabung bersama bandar nenektogel4d ini pastinya akan meraih keuntungan dan kenyamana dalam bermain judi online setiap harinya. Nah berikut inilah beberapa keuntungan terbesar jika para bettor bergabung bersama bandar togel online terbaik masa kini.
+      - heading "Nenektogel4d Hadir Dengan Pasaran Togel Online Hari Ini Terlengkap" [level=2] [ref=e99]
+      - paragraph [ref=e100]:
+        - link "Nenektogel" [ref=e101] [cursor=pointer]:
+          - /url: https://nenektogel4d-1.com/
+        - text: tentunya sudah tidak asing lagi di telinga para pecinta togel online di tanah air. Bagaimana tidak, di bandar togel online terbaik masa kini para bettor dapat menikmati berbagai perubahan terbaik. Ya, kini bandar nenektogel4d hadir dengan menyediakan berbagai pasaran togel online hari ini terlengkap yang dijmain sudah resmi terpercaya dan di akui badan wla atau world lottery association. Sehingga para bettor tidak perlu ragu untuk menikmati pasaran togel online terbaik yang ada di bandar nenektogel4d. Berikut ini adalah pasaran togel online terbaik yang dapat para bettor temukan di situs toto nenektogel4d.
+      - list [ref=e102]:
+        - listitem [ref=e103]: Togel Singapore
+        - listitem [ref=e104]: Togel Hongkong
+        - listitem [ref=e105]: Togel SDY
+        - listitem [ref=e106]: Togel Australia
+        - listitem [ref=e107]: Togel New Zealand
+        - listitem [ref=e108]: Togel Seoul
+        - listitem [ref=e109]: Togel Macau
+        - listitem [ref=e110]: Togel Japan
+      - paragraph [ref=e111]: Itulah daftar pasaran togel favorit saat ini yang sering dimainkan oleh para bettor. Dengan menikmati seluruh pasaran di atas tentu bisa dengan mudahnya meraup keuntungan yang besar.
+      - heading "Nenektogel4d Dengan Diskon Taruhan Togel Online Terbesar Di Indonesia" [level=3] [ref=e112]
+      - paragraph [ref=e113]: "Tidak hanya menghadirkan berbagai pasaran togel online resmi dan terbaik. Namun kini para bettor yang bermain togel online di situs toto togel nenektogel4d dapat meraih keuntugan seperti diskon taruhan togel online terbesar. Diskon taruhan yang terdapat di nenektogel4d sebesar : 2d; x30% | 3d; x60% | 4d; x70%. Dengan memiliki diskon yang besar, para bettor bisa melakukan taruhan dengan modal yang kecil. Dan pastinya ini bisa membuat anda melakukan taruhan setiap harinya tanpa batas."
+      - heading "Main Pasaran Togel Singapore dan Togel Hongkong Dengan Hadiah Jacpot Terbesar" [level=3] [ref=e114]
+      - paragraph [ref=e115]:
+        - text: Jika para bettor bermain
+        - link "togel singapore" [ref=e116] [cursor=pointer]:
+          - /url: https://nenektogel4d-1.com/
+        - text: dan togel hongkong di bandar nenektogel4d, maka para bettor dapat meraih hadiah jackpot terbesar yang tidak bakalan anda temukan di situs toto togel online lainnya. Hadiah kemenangan togel singapore dan togel hongkong di bandar terbaik nenektogel4d sebesar 2dx70 – 3dx400 4dx3000.
+      - paragraph [ref=e117]: Perlu anda tahu, hanya di bandar nenektogel4d inilah para pemain dapat merasakan hadiah jackpot terbesar setiap harinya. Untuk itulah mengapa kami sangat merekomended bandar nenektogel4d ini sebagai tempat terbaik dalam bermain togel singapore dan togel hongkong para bettor setiap harinya.
+      - heading "Daya Tarik Togel Singapore dan Togel Hongkong di Nenektogel4d" [level=4] [ref=e118]
+      - paragraph [ref=e119]:
+        - text: Bermain togel singapore dan
+        - link "togel hongkong" [ref=e120] [cursor=pointer]:
+          - /url: https://nenektogel4d-1.com/
+        - text: di nenektogel4d memang memiliki daya tarik yang berbeda. Para bettor tentu sudah menyadari akan hal ini. Melakukan taruhan togel singapore dan togel hongkong di nenektogel4d bisa dengan mudah memenangkan permainan. Hal ini tentu bisa dirasakan oleh para bettor yang sudah lama bergabung dan bermain di nenektogel4d. Salah satu daya tarik yang menjadi favorit para togelers indonesia. Menikmati togel singapore dan togel hongkong dengan mudahnya menang selalu didambakan oleh para penikmat judi togel. Inilah sebuah hal yang membuat para togelers senang sekali bermain togel singapore dan togel hongkong bersama nenektogel4d.
+      - heading "Nenektogel4d Penyedia Hasil Keluaran Togel Hari Ini Terlengkap" [level=4] [ref=e121]
+      - paragraph [ref=e122]:
+        - text: Bermain taruhan togel online tentunya tidak lepas dari yang namanya hasil keluaran
+        - strong [ref=e123]: togel hari ini
+        - text: . Setiap pemain togel online tentunya sangat membutuhkan hasil keluaran togel hari ini secara cepat dan akurat agar bisa mengetahui akhir dari permainan yang di mainkan.
+      - paragraph [ref=e124]: Nah untuk itulah kini nenektogel4d hadir dengan menyediakan hasil keluaran togel hari ini terlengkap yang dapat para bettor manfaatkan setiap harinya. Untuk mendapatkan hasil keluaran togel hari ini secara lengkap dan akurat para pemain dapat mengunjungi menu result togel atau link berikut https://gallery62.org/DataNomor.aspx. Semua hasil keluaran togel hari ini dari berbagai pasaran togel online dapat anda temukan di halaman tersebut.
+      - heading "Nenektogel4d Sebagai Bandar Judi Online Tervaforit Dengan Menyediakan Game Judi Online Terpopuler" [level=5] [ref=e125]
+      - paragraph [ref=e126]: "Judi togel hari ini kini juga menjadi salah satu permainan yang digemari oleh masyarakat indonesia. Bersama nenektogel4d kini anda dapat menikmati berbagai jenis permain judi online yang sangat seru. Permainan judi online yang dihadirkan oleh nenektogel4d paling lengkap diantarnya:"
+      - list [ref=e127]:
+        - listitem [ref=e128]: Game Slot Online
+        - listitem [ref=e129]: Poker
+        - listitem [ref=e130]: LiveBall
+        - listitem [ref=e131]: SBOBET
+        - listitem [ref=e132]: Casino Online
+        - listitem [ref=e133]: Tembak Ikan
+      - paragraph [ref=e134]: Semua jenis game judi online yang ada diatas dapat anda nikmati hanya menggunakan 1 user id nenektogel4d.
+      - heading "Daftar Bersama Nenektogel4d Dan Menangkan Jackpot Setiap Hari" [level=5] [ref=e135]
+      - paragraph [ref=e136]:
+        - text: Sebelum bisa bermain di situs togel nenektogel4d tentu anda harus daftar terlebih dahulu. Sebagai situs
+        - link "togel online" [ref=e137] [cursor=pointer]:
+          - /url: https://nenektogel4d-1.com/
+        - text: "terbaik pastinya tidak akan ribet dalam melakukan pendaftaran. Nenektogel4d selalu memberikan kemudahan untuk setiap member yang ingin bergabung. Agar bisa melakukan daftar dengan mudah, anda dapat mengikuti cara mudah sebagai berikut:"
+      - list [ref=e138]:
+        - listitem [ref=e139]: Masuk ke situs toto togel nenektogel4d
+        - listitem [ref=e140]: Klik pada bagian menu daftar
+        - listitem [ref=e141]: Kemudian, isi formulir pendaftaran dengan data yang lengkap
+        - listitem [ref=e142]: Klik bagian button kecil yang ada tulisan “daftar” untuk menyelesaikan pendaftaran
+        - listitem [ref=e143]: Selamat anda sudah berhasil melakukan pendaftaran
+      - paragraph [ref=e144]: Nah, dengan cara mudah di atas membuat anda bisa melakukan pendaftaran dengan mudah. Pastinya bergabung di nenektogel4d merupakan hal yang paling mudah untuk dilakukan oleh semua orang.
+    - table [ref=e146]:
+      - rowgroup [ref=e147]:
+        - row [ref=e148]:
+          - cell [ref=e149]
+    - generic [ref=e151]: Copyright © 2019. All rights reserved.

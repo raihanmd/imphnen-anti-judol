@@ -1,0 +1,70 @@
+- generic [ref=f5e2]:
+  - generic [ref=f5e3]:
+    - navigation [ref=f5e4]:
+      - generic [ref=f5e5]:
+        - link [ref=f5e6] [cursor=pointer]:
+          - /url: "#"
+          - img "H5" [ref=f5e8]
+        - list [ref=f5e10]:
+          - listitem [ref=f5e11]:
+            - link "HOME" [ref=f5e12] [cursor=pointer]:
+              - /url: Sub_Home.aspx
+          - listitem [ref=f5e13]:
+            - generic [ref=f5e14] [cursor=pointer]: TOGEL
+          - listitem [ref=f5e15]:
+            - link "SPORTSBOOK" [ref=f5e16] [cursor=pointer]:
+              - /url: SelectSportsbook.aspx
+          - listitem [ref=f5e17]:
+            - link "LIVEBALL/DINGDONG" [ref=f5e18] [cursor=pointer]:
+              - /url: SelectLiveBall.aspx
+          - listitem [ref=f5e19]:
+            - link "SLOT" [ref=f5e20] [cursor=pointer]:
+              - /url: SlotHome.aspx
+          - listitem [ref=f5e21]:
+            - link "LIVECASINO" [ref=f5e22] [cursor=pointer]:
+              - /url: SelectCasino.aspx
+          - listitem [ref=f5e23]:
+            - generic [ref=f5e24] [cursor=pointer]: POKER
+          - listitem [ref=f5e25]:
+            - link "PROFILE" [ref=f5e26] [cursor=pointer]:
+              - /url: Sub_PlayerProfile.aspx
+          - listitem [ref=f5e27]:
+            - link "JADWAL TOGEL" [ref=f5e28] [cursor=pointer]:
+              - /url: Sub_jadualtogel.aspx
+          - listitem [ref=f5e29]:
+            - link "DEPOSIT" [ref=f5e30] [cursor=pointer]:
+              - /url: Sub_Deposit.aspx
+      - generic [ref=f5e31]:
+        - generic [ref=f5e32]: qkfendi74
+        - button [ref=f5e39] [cursor=pointer]
+        - button "SIGN OUT" [ref=f5e43] [cursor=pointer]
+    - generic [ref=f5e44]: Nenektogel4d Telah Hadirkan Banyak Pasaran Togel Online Terpopuler Seperti Togel Singapore, Togel Sidney, Togel Hongkong, Togel Macau Dan Masih Banyak Lainnya. Serta Kini Telah Bisa Deposit Via Qris Otomatis Dengan Minimal Deposit 5000 Ribu Rupiah Saja. Selamat Datang Di Nenektogel4d Situs Togel Online Hari Ini Terlengkap dan Link Slot Online Paling Gacor!
+  - generic [ref=f5e52]:
+    - heading "Deposit" [level=3] [ref=f5e53]
+    - generic [ref=f5e57]:
+      - separator [ref=f5e58]
+      - generic [ref=f5e59]:
+        - generic [ref=f5e60]:
+          - text: Uang Sejumlah
+          - generic [ref=f5e61]: (5.000 ~ 10.000.000)
+          - text: ":"
+        - textbox "Nominal" [ref=f5e62]
+      - generic [ref=f5e63]:
+        - generic [ref=f5e64]: "Tujuan :"
+        - combobox [ref=f5e65]:
+          - option "QRIS" [selected]
+          - option "BCA, 0955214621, OMAH"
+          - option "BNI, 2089022267, RIZKY DARWINA RANGKUTI"
+          - option "BRI, , TRANSFER VIA QRIS"
+          - option "CIMB NIAGA, , TRANSFER VIA QRIS"
+          - option "DANAMON, , TRANSFER VIA QRIS"
+          - option "MANDIRI, , TRANSFER VIA QRIS"
+          - option "PULSA, 0813-7160-9670, Minimal deposit 15ribu"
+          - option "Dana / transfer deposit pakai barcode"
+        - generic [ref=f5e66]:
+          - link [ref=f5e67] [cursor=pointer]:
+            - /url: data:image/png;base64,…
+          - generic [ref=f5e69]: "#KLIK IMAGE UNTUK DOWNLOAD#Kode otomatis kadaluarsa setelah 10 menit"
+      - button "SUBMIT" [ref=f5e71] [cursor=pointer]
+      - separator [ref=f5e72]
+  - generic [ref=f5e87]: Copyright © 2019. All rights reserved.
