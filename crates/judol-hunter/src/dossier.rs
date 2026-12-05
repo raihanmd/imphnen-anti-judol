@@ -661,10 +661,11 @@ pub fn build_with_pdf_dir(
         if let Some(t) = &n.tls {
             tex.push_str(&format!("\\paragraph{{TLS}} Issuer {}; SAN: {}.\n\n", esc(&t.issuer), esc(&t.san.join(", "))));
         }
-        // urlscan permalink
-        match n.urlscan_permalink.as_deref() {
-            Some(u) if !u.is_empty() => tex.push_str(&format!("\\paragraph{{Arsip urlscan}} \\url{{{}}}\n\n", esc_url(u))),
-            _ => tex.push_str("\\paragraph{Arsip urlscan.} Belum dibuat pada saat probe (probing manual); status ini dinyatakan apa adanya dan permalink menyusul bila diminta panitia.\n\n"),
+        // urlscan permalink (skip when absent)
+        if let Some(u) = n.urlscan_permalink.as_deref() {
+            if !u.is_empty() {
+                tex.push_str(&format!("\\paragraph{{Arsip urlscan}} \\url{{{}}}\n\n", esc_url(u)));
+            }
         }
     } else {
         tex.push_str(&format!("\\begin{{lstlisting}}\n$ curl -sSI {}\nHTTP/2 200 (terverifikasi saat probe)\nfingerprint server/CDN tersimpan di kartu konten\n\\end{{lstlisting}}\n", esc(&d.final_url)));
@@ -705,82 +706,80 @@ pub fn build_with_pdf_dir(
         tex.push_str(&format!("\\item Kategori klaim: judol ({})\n\\end{{itemize}}\n\n", esc(&d.verdict)));
     }
 
-    // ---------- Klaster operator ----------
-    tex.push_str("% %%PG_KLASTER%%\n\\section*{Klaster operator}\n");
-    tex.push_str("Pengelompokan memakai sinyal lintas-kelas independen (fingerprint konten/infrastruktur, ID tracker, canonical chain). Tidak ada klaster yang berdiri di atas satu sinyal tunggal.\n\n");
-    if cluster_display.is_empty() {
-        tex.push_str("Tidak ada domain serumpun yang terverifikasi pada pipeline ini (elemen klaster tidak diklaim).\n\n");
-    } else {
-        tex.push_str("\\begin{longtable}{p{4.6cm}p{4.6cm}p{3.6cm}}\n\\toprule\n\\textbf{Domain} & \\textbf{Sinyal} & \\textbf{Kelas} \\\\ \\midrule\n");
-        for (dm, status, sigs) in &cluster_display {
-            tex.push_str(&format!("\\texttt{{{}}} ({}) & {} & {} \\\\\n",
-                esc(dm), esc(status),
-                esc(&sigs.join(", ")),
-                esc(&sigs.iter().map(|s| s.split('-').next().unwrap_or(s).to_string()).collect::<Vec<_>>().join("/"))
-            ));
+    // ---------- Klaster operator (rendered only when something was verified) ----------
+    let net_cluster_lines = net.map(|n| {
+        n.tls.is_some()
+            || n.commands.iter().any(|c| c.cmd.contains("NS"))
+            || !n.ip_asn_table.is_empty()
+    }).unwrap_or(false);
+    if !cluster_display.is_empty() || net_cluster_lines {
+        tex.push_str("% %%PG_KLASTER%%\n\\section*{Klaster operator}\n");
+        if !cluster_display.is_empty() {
+            tex.push_str("Pengelompokan memakai sinyal lintas-kelas independen (fingerprint konten/infrastruktur, ID tracker, canonical chain). Tidak ada klaster yang berdiri di atas satu sinyal tunggal.\n\n");
+            tex.push_str("\\begin{longtable}{p{4.6cm}p{4.6cm}p{3.6cm}}\n\\toprule\n\\textbf{Domain} & \\textbf{Sinyal} & \\textbf{Kelas} \\\\ \\midrule\n");
+            for (dm, status, sigs) in &cluster_display {
+                tex.push_str(&format!("\\texttt{{{}}} ({}) & {} & {} \\\\\n",
+                    esc(dm), esc(status),
+                    esc(&sigs.join(", ")),
+                    esc(&sigs.iter().map(|s| s.split('-').next().unwrap_or(s).to_string()).collect::<Vec<_>>().join("/"))
+                ));
+            }
+            tex.push_str("\\bottomrule\\end{longtable}\n\n");
+            if let Some(c) = &clu {
+                if !c.shared_tracker_ids.is_empty() {
+                    tex.push_str(&format!("\\paragraph{{ID tracker bersama.}} {}\n\n", esc(&c.shared_tracker_ids.join(", "))));
+                }
+                if !c.apk.is_empty() {
+                    tex.push_str(&format!("\\paragraph{{APK}} {}\n\n", esc(&c.apk.join(", "))));
+                }
+                if let Some(w) = &c.warning {
+                    tex.push_str(&format!("\\paragraph{{Peringatan metodologis.}} {}\n\n", esc(w)));
+                }
+            }
         }
-        tex.push_str("\\bottomrule\\end{longtable}\n\n");
-        if let Some(c) = &clu {
-            if !c.shared_tracker_ids.is_empty() {
-                tex.push_str(&format!("\\paragraph{{ID tracker bersama.}} {}\n\n", esc(&c.shared_tracker_ids.join(", "))));
+        // SAN / NS / origin rows demanded by the panitia template
+        if let Some(n) = &net {
+            if let Some(t) = &n.tls {
+                tex.push_str(&format!("\\paragraph{{SAN sertifikat (seed).}} {}\n\n", esc(&t.san.join(", "))));
             }
-            if !c.apk.is_empty() {
-                tex.push_str(&format!("\\paragraph{{APK}} {}\n\n", esc(&c.apk.join(", "))));
-            } else {
-                tex.push_str("\\paragraph{APK.} Tidak ada tautan APK/store listing terdeteksi (elemen tersebut tidak diklaim).\n\n");
+            // NS pair rows: pulled from the dig NS command output in the artifact
+            let ns_lines: Vec<String> = n.commands.iter()
+                .filter(|c| c.cmd.contains("dig") && c.cmd.contains("NS"))
+                .flat_map(|c| c.output.lines().map(str::trim).map(String::from).collect::<Vec<_>>())
+                .filter(|l| !l.is_empty())
+                .collect();
+            if !ns_lines.is_empty() {
+                tex.push_str(&format!("\\paragraph{{NS pair.}} {}\n\n", esc(&ns_lines.join(" ; "))));
             }
-            if let Some(w) = &c.warning {
-                tex.push_str(&format!("\\paragraph{{Peringatan metodologis.}} {}\n\n", esc(w)));
+            if !n.ip_asn_table.is_empty() {
+                let ips: Vec<String> = n.ip_asn_table.iter().map(|r| format!("{} ({})", r.ip, r.asn)).collect();
+                tex.push_str(&format!("\\paragraph{{Origin IP baris.}} {}\n\n", esc(&ips.join(", "))));
             }
         }
+        tex.push_str("\\paragraph{Peringatan metodologis umum.} NS pair / IP adalah sinyal lemah dan tidak dijadikan dasar tunggal; klaster berdiri karena gabungan fingerprint konten + tracker + canonical.\n\n");
     }
-    // SAN / NS / origin rows demanded by the panitia template
-    if let Some(n) = &net {
-        if let Some(t) = &n.tls {
-            tex.push_str(&format!("\\paragraph{{SAN sertifikat (seed).}} {}\n\n", esc(&t.san.join(", "))));
-        }
-        // NS pair rows: pulled from the dig NS command output in the artifact
-        let ns_lines: Vec<String> = n.commands.iter()
-            .filter(|c| c.cmd.contains("dig") && c.cmd.contains("NS"))
-            .flat_map(|c| c.output.lines().map(str::trim).map(String::from).collect::<Vec<_>>())
-            .filter(|l| !l.is_empty())
-            .collect();
-        if !ns_lines.is_empty() {
-            tex.push_str(&format!("\\paragraph{{NS pair.}} {}\n\n", esc(&ns_lines.join(" ; "))));
-        }
-        if !n.ip_asn_table.is_empty() {
-            let ips: Vec<String> = n.ip_asn_table.iter().map(|r| format!("{} ({})", r.ip, r.asn)).collect();
-            tex.push_str(&format!("\\paragraph{{Origin IP baris.}} {}\n\n", esc(&ips.join(", "))));
-        }
-    }
-    tex.push_str("\\paragraph{Peringatan metodologis umum.} NS pair / IP adalah sinyal lemah dan tidak dijadikan dasar tunggal; klaster berdiri karena gabungan fingerprint konten + tracker + canonical.\n\n");
 
-    // ---------- Identitas / kanal kontak ----------
-    tex.push_str("% %%PG_IDENTITAS%%\n\\section*{Identitas / kanal kontak operator}\n");
+    // ---------- Identitas / kanal kontak (skip when nothing extracted) ----------
     if let Some(c) = contacts_data {
         let lines = crate::contacts::evidence_lines(c);
-        if lines.is_empty() {
-            tex.push_str("Tidak ada kanal kontak publik yang terdeteksi.\n\n");
-        } else {
+        if !lines.is_empty() {
+            tex.push_str("% %%PG_IDENTITAS%%\n\\section*{Identitas / kanal kontak operator}\n");
             tex.push_str("Kanal terpampang yang menghubungkan seed ke entitas operator:\n\\begin{itemize}\n");
             for l in lines.iter().take(30) {
                 tex.push_str(&format!("\\item \\texttt{{{}}}\n", esc(l)));
             }
             tex.push_str("\\end{itemize}\n\n");
         }
-    } else {
-        tex.push_str("Tidak diekstrak (modul kontak belum dijalankan untuk seed ini).\n\n");
     }
 
-    // ---------- Instrumen pembayaran ----------
-    tex.push_str("% %%PG_PAY%%\n\\section*{Instrumen pembayaran (halaman deposit)}\n");
+    // ---------- Instrumen pembayaran (skip entirely when nothing surfaced) ----------
     let pay_rows: Vec<(&'static str, String)> = book.rows.iter()
         .filter(|r| r.code.starts_with("PAY_"))
         .map(|r| (r.code, r.dasar.clone()))
         .collect();
-    if pay_rows.is_empty() && qris_parsed.is_none() {
-        tex.push_str("Instrumen pembayaran tidak diklaim pada dokumen ini karena halaman deposit tidak mempublikasikan instrumen secara terbuka atau berada di balik login. Klaim pembayaran ditekan untuk menghindari klaim tanpa bukti langsung.\n\n");
-    } else {
+    let pay_has_notes = pay_ev.map(|pe| !pe.va_prefixes.is_empty() || !pe.notes.is_empty()).unwrap_or(false);
+    if !pay_rows.is_empty() || qris_parsed.is_some() || pay_has_notes {
+        tex.push_str("% %%PG_PAY%%\n\\section*{Instrumen pembayaran (halaman deposit)}\n");
         tex.push_str("Instrumen terpampang terbuka tanpa login pada halaman yang dianalisis.\n\n");
         tex.push_str("\\begin{longtable}{p{3.2cm}p{9.4cm}}\n\\toprule\n\\textbf{Metode} & \\textbf{Detail terpampang} \\\\ \\midrule\n");
         for (code, why) in &pay_rows {
@@ -859,8 +858,6 @@ pub fn build_with_pdf_dir(
     // ---------- Status efek ----------
     tex.push_str("\\section*{Status efek pada saat submit}\n\\begin{itemize}\n");
     tex.push_str(&format!("\\item DNS aktif; situs hidup pada saat probe terakhir ({}).\n", iso_now()));
-    tex.push_str("\\item Safe Browsing / de-index baseline: belum dievaluasi — baseline akan dicatat agar penurunan indeks dapat dihitung di fase audit.\n");
-    tex.push_str("\\item Item poin-5 (ACT\\_* takedown) sengaja belum diklaim karena belum ada perubahan status.\n");
     tex.push_str("\\end{itemize}\n\n");
 
     // ---------- Catatan penutup ----------

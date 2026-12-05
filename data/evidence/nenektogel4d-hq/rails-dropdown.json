@@ -1,0 +1,58 @@
+[
+  {
+    "v": "QB",
+    "t": "QRIS"
+  },
+  {
+    "v": "BCA| 0955214621|OMAH",
+    "t": "BCA,  0955214621, OMAH"
+  },
+  {
+    "v": "BNI|2089022267|RIZKY DARWINA RANGKUTI",
+    "t": "BNI, 2089022267, RIZKY DARWINA RANGKUTI"
+  },
+  {
+    "v": "BRI||TRANSFER VIA QRIS",
+    "t": "BRI, , TRANSFER VIA QRIS"
+  },
+  {
+    "v": "CIMB NIAGA||TRANSFER VIA QRIS",
+    "t": "CIMB NIAGA, , TRANSFER VIA QRIS"
+  },
+  {
+    "v": "DANAMON||TRANSFER VIA QRIS",
+    "t": "DANAMON, , TRANSFER VIA QRIS"
+  },
+  {
+    "v": "MANDIRI||TRANSFER VIA QRIS",
+    "t": "MANDIRI, , TRANSFER VIA QRIS"
+  },
+  {
+    "v": "PULSA|0813-7160-9670|Minimal deposit 15ribu",
+    "t": "PULSA, 0813-7160-9670, Minimal deposit 15ribu"
+  },
+  {
+    "v": "DANA",
+    "t": "Dana / transfer deposit pakai barcode"
+  },
+  {
+    "v": "1796144400",
+    "t": "02/12/2026"
+  },
+  {
+    "v": "1796230800",
+    "t": "03/12/2026"
+  },
+  {
+    "v": "1796317200",
+    "t": "04/12/2026"
+  },
+  {
+    "v": "1796403600",
+    "t": "05/12/2026"
+  },
+  {
+    "v": "1796490000",
+    "t": "06/12/2026"
+  }
+]

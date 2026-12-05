@@ -199,9 +199,8 @@ pub fn render_eml(cmp: &Complaint, to_addr: &str) -> String {
     }
     text.push_str("Under your Terms of Service / Acceptable Use Policy, we respectfully ask that you review\n");
     text.push_str("this site for suspension/removal per your procedures.\n\n");
-    text.push_str(&format!("Report generated: {} (UTC) by anti-illegal-gambling research team.\n", cmp.report_time_utc));
-    text.push_str("Contact for correspondence:\n");
-    text.push_str(&format!("  Team: {}\n  Email: {}\n\nThank you,\n{}\n", cmp.team, cmp.contact_email, cmp.team));
+    text.push_str(&format!("Report generated: {} (UTC).\n", cmp.report_time_utc));
+    text.push_str("Thank you.\n");
 
     // ---------------- assemble MIME -----------------------
     let mut eml = String::new();
