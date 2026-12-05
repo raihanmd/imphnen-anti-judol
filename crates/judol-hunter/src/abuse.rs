@@ -244,6 +244,8 @@ fn now_ms() -> u128 {
 }
 
 /// Minimal base64 (RFC 4648) — 76 char wrapped lines
+pub fn b64_encode_pub(data: &[u8]) -> String { base64_encode(data) }
+
 fn base64_encode(data: &[u8]) -> String {
     const TBL: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
@@ -403,4 +405,10 @@ mod tests {
         assert!(c.registrar.to_lowercase().contains("namecheap"), "got {}", c.registrar);
         assert!(c.abuse_emails.iter().any(|e| e.contains("namecheap")), "{:?}", c.abuse_emails);
     }
+}
+
+#[doc(hidden)]
+pub fn rx_test_helper_header(txt: &str, hdr: &str) -> String {
+    let re = regex::Regex::new(&format!(r"(?im)^{}:\s*(.+)$", hdr)).unwrap();
+    re.captures(txt).and_then(|c| c.get(1)).map(|m| m.as_str().to_string()).unwrap_or_default()
 }

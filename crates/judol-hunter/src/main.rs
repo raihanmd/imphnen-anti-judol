@@ -1,8 +1,11 @@
 mod canon;
 mod abuse;
+mod abuse_send;
 mod card;
 mod classify;
 mod db;
+mod dossier;
+mod inbound;
 mod deep_pay;
 mod export;
 mod hunt;
@@ -16,7 +19,7 @@ mod verify;
 
 use clap::{Parser, Subcommand};
 use std::io::{BufRead, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
 #[command(name = "judol-hunter", version, about = "Judol hunting harness")]
@@ -72,50 +75,10 @@ enum Cmd {
         #[arg(long, default_value_t = true)]
         emit_slugs: bool,
     },
-    /// WHOIS abuse-contact lookup + complaint .eml generator (prepared mode)
-    AbusePrep {
-        /// seed domains (repeatable / space separated)
-        #[arg(long, num_args = 1..)]
-        domains: Vec<String>,
-        #[arg(long, default_value = "TeamUnnamed")]
-        team: String,
-        #[arg(long, default_value = "contact@example.org")]
-        contact: String,
-        #[arg(long, default_value = "./data/abuse_out")]
-        out_dir: String,
-    },
-    /// Extract PAY_* rails from a fetched HTML (stdin) — deep-pay extractor
-    PayExtract {
-        /// base URL for resolving relative links in the html
-        #[arg(long)]
-        base: String,
-    },
-    /// Parse a pasted QRIS EMVCo payload (debug/verification aid)
-    QrisParse { payload: String },
-    /// Emit un-enqueued ref_targets as probe-ready lines and mark them enqueued
-    SyncTargets,
-    /// Union shard DBs into the master DB (canon key identity; master wins)
-    MergeShards {
-        /// shard DB paths (space-separated in quotes or repeated flag)
-        #[arg(long, num_args = 1..)]
-        shards: Vec<PathBuf>,
-    },
-    /// Serve the zero-dependency dashboard over the DB
-    Serve {
-        #[arg(long, default_value = "127.0.0.1:8787")]
-        addr: String,
-    },
-    /// Drain eligible bank into paced batches via a FormDriver (dry-run today)
-    SubmitDrain {
-        #[arg(long, default_value_t = 1)]
-        batches: usize,
-    },
     /// SearXNG hunt: query -> candidate lines (url<TAB>source)
     Hunt {
-        /// Single query (repeatable not needed; use --queries-file for many)
         #[arg(long)]
         query: Option<String>,
-        /// File with one query per line (# comments allowed)
         #[arg(long)]
         queries_file: Option<PathBuf>,
         #[arg(long, default_value_t = 1)]
@@ -127,6 +90,67 @@ enum Cmd {
     },
     /// Funnel summary: counts by stage
     Stats,
+    /// Drain eligible bank into paced batches via a FormDriver (dry-run today)
+    SubmitDrain {
+        #[arg(long, default_value_t = 1)]
+        batches: usize,
+    },
+    /// WHOIS abuse-contact lookup + complaint .eml generator (prepared mode)
+    AbusePrep {
+        #[arg(long, num_args = 1..)]
+        domains: Vec<String>,
+        #[arg(long, default_value = "TeamUnnamed")]
+        team: String,
+        #[arg(long, default_value = "contact@example.org")]
+        contact: String,
+        #[arg(long, default_value = "./data/abuse_out")]
+        out_dir: String,
+    },
+    /// Transmit staged .eml complaints via Resend (RESEND_API_KEY/RESEND_FROM env)
+    AbuseSend {
+        #[arg(long, default_value = "./data/abuse_out")]
+        dir: String,
+        #[arg(long, default_value_t = false)]
+        dry: bool,
+    },
+    /// Union shard DBs into the master DB (canon key identity; master wins)
+    MergeShards {
+        #[arg(long, num_args = 1..)]
+        shards: Vec<PathBuf>,
+    },
+    /// Emit un-enqueued ref_targets as probe-ready lines and mark them enqueued
+    SyncTargets,
+    /// Build dossier PDF (LaTeX) for one seed
+    Dossier {
+        seed: String,
+        #[arg(long, default_value = "TeamUnnamed")]
+        team: String,
+        #[arg(long, default_value = "contact@example.org")]
+        contact: String,
+        #[arg(long, default_value = "./data/dossier")]
+        out_dir: String,
+        #[arg(long)]
+        submission_id: Option<String>,
+        #[arg(long, default_value = "./data/evidence")]
+        evidence_dir: String,
+    },
+    /// Receive Resend inbound-webhook payloads (ACT ticket auto-capture)
+    InboundHook {
+        #[arg(long, default_value = "0.0.0.0:8799")]
+        addr: String,
+    },
+    /// Extract PAY_* rails from a fetched HTML (stdin) — deep-pay extractor
+    PayExtract {
+        #[arg(long)]
+        base: String,
+    },
+    /// Parse a pasted QRIS EMVCo payload (debug/verification aid)
+    QrisParse { payload: String },
+    /// Serve the zero-dependency dashboard over the DB
+    Serve {
+        #[arg(long, default_value = "127.0.0.1:8787")]
+        addr: String,
+    },
 }
 
 fn read_lines_with_sources() -> Vec<(String, String)> {
@@ -134,15 +158,32 @@ fn read_lines_with_sources() -> Vec<(String, String)> {
     let mut out = Vec::new();
     for line in stdin.lock().lines().map_while(Result::ok) {
         let l = line.trim();
-        if l.is_empty() || l.starts_with('#') {
-            continue;
-        }
+        if l.is_empty() || l.starts_with('#') { continue; }
         match l.split_once('\t') {
             Some((e, s)) => out.push((e.trim().to_string(), s.trim().to_string())),
             None => out.push((l.to_string(), String::new())),
         }
     }
     out
+}
+
+fn chrono_now_compact() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs()
+}
+
+fn dedupe_flow() {
+    use std::collections::HashSet;
+    let (mut seen, mut uniq, mut dupes, mut invalid) = (HashSet::new(), 0usize, 0usize, 0usize);
+    let stdout = std::io::stdout();
+    let mut w = std::io::BufWriter::new(stdout.lock());
+    for line in std::io::stdin().lock().lines().map_while(Result::ok) {
+        if line.trim().is_empty() { continue; }
+        match canon::canonical(&line) {
+            Some(k) => { if seen.insert(k.clone()) { writeln!(w, "{k}").ok(); uniq += 1; } else { dupes += 1; } }
+            None => invalid += 1,
+        }
+    }
+    eprintln!("dedupe: {uniq} unique, {dupes} dupes, {invalid} invalid");
 }
 
 fn db_path(cli_db: &Option<PathBuf>) -> PathBuf {
@@ -160,60 +201,26 @@ async fn main() {
     match cli.cmd {
         Cmd::Canon { entry } => match canon::canonical(&entry) {
             Some(k) => println!("{k}"),
-            None => {
-                eprintln!("!invalid: {entry}");
-                std::process::exit(2);
-            }
+            None => { eprintln!("!invalid: {entry}"); std::process::exit(2); }
         },
 
-        Cmd::Dedupe => {
-            use std::collections::HashSet;
-            let (mut seen, mut uniq, mut dupes, mut invalid) = (HashSet::new(), 0usize, 0usize, 0usize);
-            let stdout = std::io::stdout();
-            let mut w = std::io::BufWriter::new(stdout.lock());
-            for line in std::io::stdin().lock().lines().map_while(Result::ok) {
-                if line.trim().is_empty() {
-                    continue;
-                }
-                match canon::canonical(&line) {
-                    Some(k) => {
-                        if seen.insert(k.clone()) {
-                            writeln!(w, "{k}").ok();
-                            uniq += 1;
-                        } else {
-                            dupes += 1;
-                        }
-                    }
-                    None => invalid += 1,
-                }
-            }
-            eprintln!("dedupe: {uniq} unique, {dupes} dupes, {invalid} invalid");
-        }
+        Cmd::Dedupe => dedupe_flow(),
 
         Cmd::Probe { concurrency } => {
             let entries = read_lines_with_sources();
-            if entries.is_empty() {
-                eprintln!("probe: no input on stdin");
-                std::process::exit(1);
-            }
+            if entries.is_empty() { eprintln!("probe: no input on stdin"); std::process::exit(1); }
             let (ok, miss) = probe::run(entries, &dbp, concurrency).await;
             eprintln!("probe: {ok} got-200, {miss} miss -> {dbp:?}");
         }
 
         Cmd::Classify => match classify::run(&dbp) {
             Ok((ok, doubt, drop)) => eprintln!("classify: {ok} ok / {doubt} doubt / {drop} drop"),
-            Err(e) => {
-                eprintln!("classify error: {e}");
-                std::process::exit(1);
-            }
+            Err(e) => { eprintln!("classify error: {e}"); std::process::exit(1); }
         },
 
         Cmd::Verify { limit } => match verify::run(&dbp, limit).await {
             Ok(n) => eprintln!("verify: {n} judged"),
-            Err(e) => {
-                eprintln!("verify error: {e}");
-                std::process::exit(1);
-            }
+            Err(e) => { eprintln!("verify error: {e}"); std::process::exit(1); }
         },
 
         Cmd::Export { batch, recheck_hours, mark, fresh_only_override, include_doorways } => {
@@ -224,45 +231,49 @@ async fn main() {
                 include_doorways,
             };
             match export::run(&dbp, gates, batch) {
-                Ok((total, _)) => std::process::exit(if total == 0 && !mark { 0 } else { 0 }),
-                Err(e) => {
-                    eprintln!("export error: {e}");
-                    std::process::exit(1);
-                }
+                Ok(_) => {}
+                Err(e) => { eprintln!("export error: {e}"); std::process::exit(1); }
             }
         }
 
         Cmd::Recheck => {
-            let keys: Vec<String> = std::io::stdin()
-                .lock()
-                .lines()
-                .map_while(Result::ok)
-                .filter(|l| !l.trim().is_empty())
-                .collect();
+            let keys: Vec<String> = std::io::stdin().lock().lines().map_while(Result::ok).filter(|l| !l.trim().is_empty()).collect();
             match export::mark_recheck(&dbp, &keys) {
                 Ok(n) => eprintln!("recheck: {n} touched"),
-                Err(e) => {
-                    eprintln!("recheck error: {e}");
-                    std::process::exit(1);
+                Err(e) => { eprintln!("recheck error: {e}"); std::process::exit(1); }
+            }
+        }
+
+        Cmd::Hunt { query, queries_file, pages, language, delay_ms } => {
+            let mut queries: Vec<String> = Vec::new();
+            if let Some(q) = query { queries.push(q); }
+            if let Some(f) = queries_file {
+                let content = std::fs::read_to_string(&f).unwrap_or_default();
+                for line in content.lines() {
+                    let l = line.trim();
+                    if !l.is_empty() && !l.starts_with('#') { queries.push(l.to_string()); }
                 }
+            }
+            if queries.is_empty() { eprintln!("hunt: need --query or --queries-file"); std::process::exit(1); }
+            match hunt::run(queries, pages, &language, delay_ms).await {
+                Ok(sum) => eprintln!("hunt done: {} queries, {}/{} candidates/results", sum.queries, sum.candidates, sum.results_seen),
+                Err(e) => { eprintln!("hunt error: {e}"); std::process::exit(1); }
             }
         }
 
         Cmd::TgMine { slugs, hops, emit_slugs } => {
-            if slugs.is_empty() {
-                eprintln!("tgmine: need --slugs channelA channelB ...");
-                std::process::exit(1);
-            }
-            let clean: Vec<String> = slugs
-                .iter()
-                .map(|s| s.trim().trim_start_matches("@").trim_start_matches("https://t.me/s/").to_string())
-                .filter(|s| !s.is_empty())
-                .collect();
+            let clean: Vec<String> = slugs.iter().map(|s| s.trim().trim_start_matches('@').trim_start_matches("https://t.me/s/").to_string()).filter(|s| !s.is_empty()).collect();
+            if clean.is_empty() { eprintln!("tgmine: need --slugs ..."); std::process::exit(1); }
             match tgminer::run(clean, hops, emit_slugs).await {
                 Ok((cands, pages)) => eprintln!("tgmine: {cands} candidates from {pages} pages (hops={hops})"),
                 Err(e) => { eprintln!("tgmine error: {e}"); std::process::exit(1); }
             }
         }
+
+        Cmd::AbuseSend { dir, dry } => match abuse_send::run(&dir, dry).await {
+            Ok(n) => eprintln!("abuse-send: {n} processed from {dir} (dry={dry})"),
+            Err(e) => { eprintln!("abuse-send error: {e}"); std::process::exit(1); }
+        },
 
         Cmd::AbusePrep { domains, team, contact, out_dir } => {
             if domains.is_empty() {
@@ -327,6 +338,22 @@ async fn main() {
                 Ok(sum) => eprintln!("merge: {} new rows from {} shards -> {:?}", sum.total_new, sum.shards_merged, dbp),
                 Err(e) => { eprintln!("merge error: {e}"); std::process::exit(1); }
             }
+        }
+
+        Cmd::Dossier { seed, team, contact, out_dir, submission_id, evidence_dir } => {
+            dossier::ensure_schema(&dbp);
+            let sid = submission_id.unwrap_or_else(|| format!("SUB-{}", chrono_now_compact()));
+            match dossier::build(&dbp, &seed, &team, &contact, Path::new(&out_dir), &sid, Path::new(&evidence_dir)) {
+                Ok(pdf) => eprintln!("dossier: {} built", pdf.display()),
+                Err(e) => { eprintln!("dossier error: {e}"); std::process::exit(1); }
+            }
+        }
+
+        Cmd::InboundHook { addr } => {
+            eprintln!("inbound-hook listening on {addr} — forward Resend receiving-webhook here");
+            // Minimal handler reuses serve's TCP loop; POST /inbound with JSON {from,to,text}
+            // persistence path: parse ticket and stash into ref_ledger
+            inbound::listen(&dbp, &addr);
         }
 
         Cmd::Serve { addr } => {
