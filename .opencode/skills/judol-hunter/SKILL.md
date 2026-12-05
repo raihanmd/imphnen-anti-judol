@@ -240,7 +240,7 @@ jika diperlukan tapi full-viewport sebagai contextual-anchor.
 
 ## Golden-dossier template status
 
-`docs/golden_dossier_template.tex` adalah **canonical template** — hasil
+`docs/golden_dossier_template.tex` (= `SUB-NENEKMORSAKU-HQ-001.tex` flagship) adalah **canonical standard** — replace template-lama yang masih ada placeholder/inclusion-category. — hasil
 reverse-engineer dari `docs/template_reference.pdf` (contoh-submission
 panitia), kemudian di-overhaul oleh 3 sub-agents parallel untuk:
 (a) §3 real-DNS/WHOIS embedding (bukan placeholder)

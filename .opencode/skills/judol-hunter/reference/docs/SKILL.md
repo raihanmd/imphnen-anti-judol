@@ -73,7 +73,7 @@ Reference build: `reference/bin/judol-hunter` (linux x86_64). Rebuild:
 | `abuse-prep --domains D... [--team T] [--contact E] [--out-dir DIR]` | WHOIS-bootstrap abuse contact + .eml complaint staging |
 | `abuse-send [--dir DIR] [--dry]` | Resend dispatch (returns email-id interim ref) |
 | `inbound-hook [--addr IP:PORT]` | receive Resend Receiving webhook → ticket → `ref_ledger` |
-| `dossier <seed> [--team] [--contact] [--out-dir] [--pdf-dir ./data/dossier-pdf] [--evidence-dir]` | LaTeX→PDF dossier, style-mirroring panitia's contoh-submission (see `docs/dossier_template_spec.json` + `dossier_template.rs`). Claims auto-derived from DB evidence (EVID_*, KLASTER_*, PAY_*, ACT_TICKET); every claim backed by embedded artifact; PDF goes to `--pdf-dir`, .tex+sidecars to `--out-dir`. |
+| `dossier <seed> [--team] [--contact] [--out-dir] [--pdf-dir ./data/dossier-pdf] [--evidence-dir]` | LaTeX→PDF dossier, style-mirroring panitia's contoh-submission (see `docs/dossier_template_spec.json` + `dossier_template.rs`). Claims auto-derived from DB evidence (EVID_*, KLASTER_*, PAY_*, ACT_TICKET); every claim backed by embedded artifact; unsupported claims suppressed. Reads optional agent-verified artifacts `data/evidence/{stem}-net.json` (curl/dig/whois verbatim log + IP/ASN + TLS SAN + urlscan status), `{stem}-keywords.json` (quantitative gambling elements), `{stem}-cluster.json` (live-verified members + signal classes + shared tracker IDs). claims.json item_codes deduped per handbook; `evidence_page` resolved from the COMPILED PDF via iterative convergence (portal-valid). PDF goes to `--pdf-dir`, .tex+sidecars to `--out-dir`. CAUTION: concurrent dossier runs share out-dir/pdf-dir — race on pdflatex aux files possible; serialize or give each worker distinct dirs. |
 | (Parallel dossier workers) | 2+ delegates allowed — pass each a distinct seed + `data/evidence/{stem}-*` set to populate from cached HTML. They return `{stem}.pdf` into `data/dossier-pdf/`. |
 | `export [--batch 20] [--recheck-hours 6] [--mark] [--fresh-only-override]` | submission batches |
 | `recheck` | stdin keys → refresh `ts_recheck` |
@@ -240,7 +240,7 @@ jika diperlukan tapi full-viewport sebagai contextual-anchor.
 
 ## Golden-dossier template status
 
-`docs/golden_dossier_template.tex` adalah **canonical template** — hasil
+`docs/golden_dossier_template.tex` (= `SUB-NENEKMORSAKU-HQ-001.tex` flagship) adalah **canonical standard** — replace template-lama yang masih ada placeholder/inclusion-category. — hasil
 reverse-engineer dari `docs/template_reference.pdf` (contoh-submission
 panitia), kemudian di-overhaul oleh 3 sub-agents parallel untuk:
 (a) §3 real-DNS/WHOIS embedding (bukan placeholder)

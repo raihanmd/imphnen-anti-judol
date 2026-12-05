@@ -1,18 +1,10 @@
 docs/
 .env
-data/*.db
-data/raw
-data/log
+# All runtime output — DB, evidence, PDFs, abuse mail. Never commit.
+data/
 .playwright-mcp/
 crates/judol-hunter/target/
 .DS_Store
-# Allowlist public evidence for review:
-!data/dossier/*.pdf
-!data/dossier/*-claims.json
-!data/evidence/*.png
-!data/evidence/*-qris-payload.txt
-!data/confirmed_judol.json
-!data/seed_pool_final.json
 *.aux
 *.log
 *.out

@@ -427,15 +427,11 @@ pub fn build_with_pdf_dir(
     // EVID_ACTIVE: verified live header/IP/ASN probes (net artifact) or DB redirect chain
     let has_live_net = net.as_ref().map(|n| !n.commands.is_empty()).unwrap_or(false);
     if d.chain.len() > 1 || has_live_net {
-        let permalink_missing = net.as_ref()
-            .map(|n| n.urlscan_permalink.as_deref().unwrap_or("").is_empty())
-            .unwrap_or(true);
         let basis = if has_live_net {
-            "Header HTTP + dig A/NS + IP/ASN terekam verbatim live; klaim arsip urlscan diberi catatan status".to_string()
+            "Header HTTP + dig A/NS + IP/ASN terekam verbatim live".to_string()
         } else {
             "Redirect chain + final status 200".to_string()
         };
-        let basis = if permalink_missing { format!("{basis}; permalink arsip belum tersedia (ditandai jujur)") } else { basis };
         book.push("EVID_ACTIVE", basis);
     }
     if !d.title.is_empty() {
