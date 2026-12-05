@@ -73,7 +73,8 @@ Reference build: `reference/bin/judol-hunter` (linux x86_64). Rebuild:
 | `abuse-prep --domains D... [--team T] [--contact E] [--out-dir DIR]` | WHOIS-bootstrap abuse contact + .eml complaint staging |
 | `abuse-send [--dir DIR] [--dry]` | Resend dispatch (returns email-id interim ref) |
 | `inbound-hook [--addr IP:PORT]` | receive Resend Receiving webhook → ticket → `ref_ledger` |
-| `dossier <seed> [--team] [--contact] [--out-dir] [--evidence-dir]` | LaTeX→PDF dossier + claims.json sidecar; PDF must compile (verify) |
+| `dossier <seed> [--team] [--contact] [--out-dir] [--pdf-dir ./data/dossier-pdf] [--evidence-dir]` | LaTeX→PDF dossier, style-mirroring panitia's contoh-submission (see `docs/dossier_template_spec.json` + `dossier_template.rs`). Claims auto-derived from DB evidence (EVID_*, KLASTER_*, PAY_*, ACT_TICKET); every claim backed by embedded artifact; PDF goes to `--pdf-dir`, .tex+sidecars to `--out-dir`. |
+| (Parallel dossier workers) | 2+ delegates allowed — pass each a distinct seed + `data/evidence/{stem}-*` set to populate from cached HTML. They return `{stem}.pdf` into `data/dossier-pdf/`. |
 | `export [--batch 20] [--recheck-hours 6] [--mark] [--fresh-only-override]` | submission batches |
 | `recheck` | stdin keys → refresh `ts_recheck` |
 | `serve [--addr]` | HTML dashboard |
