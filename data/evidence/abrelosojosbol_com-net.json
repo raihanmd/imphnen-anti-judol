@@ -1,0 +1,45 @@
+{
+ "captured_at_utc": "2026-12-05T23:33:47Z",
+ "commands": [
+  {
+   "cmd": "curl -sSIL -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWeb...' https://abrelosojosbol.com/",
+   "output": "HTTP/2 200 \r\ndate: Sat, 05 Dec 2026 23:33:38 GMT\r\ncontent-type: text/html\r\nserver: cloudflare\r\nlast-modified: Thu, 26 Nov 2026 02:26:15 GMT\r\naccept-ranges: bytes\r\nreport-to: {\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=%2BXrrmyOzHDFMlSq%2FvusSoPnWAV4vO6OxpFwynawIPeAUm6Oy0HbTNc7vV4FdYPkeYvo79Q7fxzLHVBLPI8EvWEUd8tcfheZ9fH8jZbWucPS3euxXcKZCH0gcM6b3Un%2BFVzlW4TulnIHBE6WYVMHJU30%3D\"}]}\r\nnel: {\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}\r\ncf-cache-status: DYNAMIC\r\ncf-ray: a656db618f8dcece-CGK\r\nalt-svc: h3=\":443\"; ma=86400"
+  },
+  {
+   "cmd": "curl -sSL -o /dev/null -w ... https://abrelosojosbol.com/",
+   "output": "final=https://abrelosojosbol.com/ code=200 size=563876 hops=0"
+  },
+  {
+   "cmd": "dig +short A abrelosojosbol.com",
+   "output": "172.67.223.144\n104.21.46.40"
+  },
+  {
+   "cmd": "dig +short NS abrelosojosbol.com",
+   "output": "linda.ns.cloudflare.com.\nmike.ns.cloudflare.com."
+  },
+  {
+   "cmd": "whois abrelosojosbol.com | grep -Ei 'registrar|created|expiry'",
+   "output": "registrar's sponsorship of the domain name registration in the registry is\nregistrar.  Users may consult the sponsoring registrar's Whois database to\nRegistrars.\nRegistrar WHOIS Server: whois.godaddy.com\nRegistrar URL: https://www.godaddy.com\nUpdated Date: 2026-11-17T16:44:26Z"
+  },
+  {
+   "cmd": "openssl s_client -connect abrelosojosbol.com:443 -servername abrelosojosbol.com | openssl x509 -text",
+   "output": "DNS:*.abrelosojosbol.com, DNS:abrelosojosbol.com\nissuer=C=US, O=Let's Encrypt, CN=YE1"
+  }
+ ],
+ "tls": {
+  "san": [
+   "*.abrelosojosbol.com",
+   "abrelosojosbol.com"
+  ],
+  "issuer": "C=US, O=Let's Encrypt, CN=YE1"
+ },
+ "ip_asn_table": [
+  {
+   "ip": "172.67.223.144",
+   "asn": "13335",
+   "org": "172.67.208.0/20 | US",
+   "country": "172.67.223.144"
+  }
+ ],
+ "origin_note": "CONNECTED(00000003)"
+}

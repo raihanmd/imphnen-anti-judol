@@ -243,6 +243,7 @@ def main(seed, shot=True):
            "method": "Parsing <link rel=canonical|amphtml|alternate> dari DOM seed, verifikasi live HTTP per host, ekstraksi tracker-ID + hash favicon sebagai kelas sinyal independen",
            "members": members,
            "signal_classes": classes,
+           "shared_tracker_ids": sorted({f"{k}:{v}" for h in per_host for k, vs in per_host[h]["trackers"].items() for v in vs}),
            "san": net["tls"]["san"]}
     (EV / f"{stem}-cluster.json").write_text(json.dumps(clu, indent=1, ensure_ascii=False))
 

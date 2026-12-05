@@ -1,0 +1,32 @@
+{
+ "captured_at_utc": "2026-12-05T23:34:33Z",
+ "method": "Parsing <link rel=canonical|amphtml|alternate> dari DOM seed, verifikasi live HTTP per host, ekstraksi tracker-ID + hash favicon sebagai kelas sinyal independen",
+ "members": [
+  {
+   "domain": "abrelosojosbol.com",
+   "status": "code=200 final=https://abrelosojosbol.com/ size=563876",
+   "signals": [
+    "canonical-link"
+   ],
+   "tracker_ids": {}
+  },
+  {
+   "domain": "nagazeus88.com",
+   "status": "code=403 final=https://nagazeus88.com/ size=5045 (Cloudflare challenge; konten tidak terverifikasi)",
+   "signals": [
+    "outbound-brand-ref"
+   ],
+   "tracker_ids": {}
+  }
+ ],
+ "signal_classes": {
+  "alternate-link": "Hubungan deklaratif antar-domain judol (canonical/amphtml/alternate) yang ditulis operator sendiri di DOM",
+  "shared-favicon-sha1": "Favicon byte-identik (sha1:2cb1f780e458) pada >=2 domain",
+  "shared-asset-host": "Host aset/CDN identik pada >=2 domain: ambengine.com, vxbrkq1luxtv.gpa2glsjhw.xyz"
+ },
+ "shared_tracker_ids": [],
+ "san": [
+  "*.abrelosojosbol.com",
+  "abrelosojosbol.com"
+ ]
+}

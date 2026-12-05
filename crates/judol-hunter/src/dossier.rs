@@ -600,13 +600,14 @@ pub fn build_with_pdf_dir(
         .filter(|dm| Some(dm.as_str()) != d.canon.split('/').next()) // seed bukan anggota klaster
         .collect();
 
+    let found_at_str = std::env::var("JUDOL_FOUND_AT").unwrap_or_else(|_| iso_now());
     let build_claims_json = |claims_block: String, cluster_csv: String| -> String {
         format!(
             "{{\n  \"submission_id\": \"{submission_id}\",\n  \"team\": \"{team}\",\n  \"seed_domain\": \"{seed}\",\n  \"category_claim\": \"judol\",\n  \"found_at\": \"{found}\",\n  \"claims\": [\n{claims_block}\n  ],\n  \"cluster_claim\": [{cluster_csv}],\n  \"tools_used\": [{tools}],\n  \"ai_used\": [{ai}],\n  \"contact\": \"{contact}\"\n}}",
             submission_id = esc(submission_id),
             team = esc(team),
             seed = esc(d.canon.split('/').next().unwrap_or("")),
-            found = std::env::var("JUDOL_FOUND_AT").unwrap_or_else(|_| iso_now()),
+            found = found_at_str.clone(),
             tools = tools_used.iter().map(|t| format!("\"{}\"", esc(t))).collect::<Vec<_>>().join(", "),
             ai = ai_used.iter().map(|t| format!("\"{}\"", esc(t))).collect::<Vec<_>>().join(", "),
         )
@@ -660,7 +661,7 @@ pub fn build_with_pdf_dir(
          \\textbf{{Klaster}} & {} ({} domain terverifikasi) \\\\\n\
          \\textbf{{Klasifikasi data}} & Publik (tanpa data pribadi di luar nama pemilik rekening) \\\\\n\
          \\textbf{{Kontak}} & {} \\\\\n\\end{{tabular}}\n\n",
-        esc(submission_id), esc(team), esc(&d.canon), iso_now(), iso_now(),
+        esc(submission_id), esc(team), esc(&d.canon), found_at_str, iso_now(),
         esc(&cluster_id), cluster_total, esc(contact)
     ));
 
@@ -940,6 +941,7 @@ pub fn build_with_pdf_dir(
     let tracker_summary_opt = clu.as_ref().map(|c| c.shared_tracker_ids.join(", "));
     let has_ads_data = tracker_summary_opt.as_deref().map(|t| !t.is_empty()).unwrap_or(false);
     if has_ads_data {
+        book.push("ADS_NETWORK", format!("Pelacak iklan/metrik teridentifikasi pada DOM ({} kelas)", clu.as_ref().map(|c| c.shared_tracker_ids.len()).unwrap_or(0)));
         tex.push_str("% %%PG_IKLAN%%\n\\section*{Jaringan iklan dan pelacak}\n");
         if let Some(ts) = tracker_summary_opt {
             tex.push_str(&format!("Pelacak/metriks aktif teridentifikasi pada DOM: {}.\n\n", esc(&ts)));
@@ -950,6 +952,7 @@ pub fn build_with_pdf_dir(
     // ---------- Klaim legal (render only if data exists) ----------
     let legal_present = kw.as_ref().and_then(|k| k.legal_found).unwrap_or(false);
     if legal_present {
+        book.push("LEGAL_CLAIM", "Badge 18+/lisensi + Syarat dan Ketentuan terpampang pada DOM (klaim legal operator)");
         tex.push_str("\\subsection*{Klaim legal yang tercantum}\n");
         tex.push_str("Klaim lisensi/badge terpampang pada DOM - diklaim sebagai LEGAL\\_CLAIM.\n\n");
     }

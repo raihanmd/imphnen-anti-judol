@@ -1,0 +1,53 @@
+## HEAD headers
+HTTP/2 200 
+date: Sat, 05 Dec 2026 23:32:55 GMT
+content-type: text/html
+server: cloudflare
+last-modified: Thu, 26 Nov 2026 02:26:15 GMT
+accept-ranges: bytes
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=ToGPoJkCqvcjpF9q4SxzJ6bndcty2YkhhwQ2dLuhbuRsWuQrNs85pktmVeFzu%2BdtgSAOlki0TRC157%2B6GG%2BRGezMQdf%2BVS%2B%2FfKgE5%2F%2FhttAosiSDsUlOPvl7D9ZZFBU84ZCsjRpMMXUi7DdvRjZgpd0%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+cf-cache-status: DYNAMIC
+cf-ray: a656da526dcefe08-SIN
+alt-svc: h3=":443"; ma=86400
+
+
+## GET /robots.txt
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /panel
+Disallow: /wp-admin
+Disallow: /administrator
+
+Sitemap: https://abrelosojosbol.com/sitemap.xml
+
+[code=200 size=151]
+## GET /sitemap.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://abrelosojosbol.com/</loc>
+    <lastmod>2026-11-18</lastmod>
+  </url>
+  <url>
+    <loc>https://abrelosojosbol.com/abre-los-ojos-el-deporte-no-tiene-genero</loc>
+    <lastmod>2026-11-18</lastmod>
+  </url>
+  <url>
+    <loc>https://abrelosojosbol.com/abre-los-ojos-en-tu-colegio-270-estudiantes-sensibilizados-en-la-zona-ballivian-el-alto</loc>
+    <lastmod>2026-11-18</lastmod>
+curl: (23) Failure writing output to destination, passed 1360 returned 250
+
+## open-redirect ?ref= x3
+try1 code=200 redirect= size=563876
+try2 code=200 redirect= size=563876
+try3 code=200 redirect= size=563876
+
+## reflected XSS ?q= x3
+try1 code=200 size=563876
+0
+try2 code=200 size=563876
+0
+try3 code=200 size=563876
+0
