@@ -703,7 +703,7 @@ pub fn build_with_pdf_dir(
     }
 
     // ---------- Klaster operator (rendered only when something was verified) ----------
-    let net_cluster_lines = net.map(|n| {
+    let net_cluster_lines = net.as_ref().map(|n| {
         n.tls.is_some()
             || n.commands.iter().any(|c| c.cmd.contains("NS"))
             || !n.ip_asn_table.is_empty()
