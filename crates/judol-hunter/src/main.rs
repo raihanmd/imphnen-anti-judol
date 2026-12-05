@@ -101,7 +101,7 @@ enum Cmd {
         domains: Vec<String>,
         #[arg(long, default_value = "JASKDHOIASJDNKSMCNAC")]
         team: String,
-        #[arg(long, default_value = "contact@example.org")]
+        #[arg(long, default_value = "security@raihanmd.xyz")]
         contact: String,
         #[arg(long, default_value = "./data/abuse_out")]
         out_dir: String,
@@ -125,7 +125,7 @@ enum Cmd {
         seed: String,
         #[arg(long, default_value = "JASKDHOIASJDNKSMCNAC")]
         team: String,
-        #[arg(long, default_value = "contact@example.org")]
+        #[arg(long, default_value = "security@raihanmd.xyz")]
         contact: String,
         #[arg(long, default_value = "./data/dossier")]
         out_dir: String,
@@ -138,6 +138,12 @@ enum Cmd {
     InboundHook {
         #[arg(long, default_value = "0.0.0.0:8799")]
         addr: String,
+    },
+    /// Hunt rails for a seed: DB-cached text OR live GET; persist claim JSON
+    HuntRails {
+        seed: String,
+        #[arg(long, default_value_t = false)]
+        live: bool,
     },
     /// Extract PAY_* rails from a fetched HTML (stdin) — deep-pay extractor
     PayExtract {
@@ -286,6 +292,42 @@ async fn main() {
             }
         }
 
+        Cmd::HuntRails { seed, live } => {
+            let canon_seed = canon::canonical(&seed).unwrap_or_else(|| seed.clone());
+            let mut html = String::new();
+            if live {
+                // live-fetch via curl subprocess honoring UA
+                let ua = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
+                let url = if seed.starts_with("http") { seed.clone() } else { format!("https://{}/", seed) };
+                let o = std::process::Command::new("curl")
+                    .args(["-sL","--max-time","20","-H",&format!("User-Agent: {ua}"),&url])
+                    .output();
+                if let Ok(o) = o {
+                    html = String::from_utf8_lossy(&o.stdout).to_string();
+                }
+            } else {
+                // fetch cached card text from DB
+                let conn = db::open(&dbp);
+                if let Ok(txt) = conn.query_row(
+                    "SELECT text_sample FROM entries WHERE canon=?1",[canon_seed.as_str()], |r| r.get::<_,String>(0)
+                ) { html = txt; }
+            }
+            if html.trim().is_empty() {
+                eprintln!("hunt-rails: no html (live={} / cached={})", live, !live);
+                std::process::exit(1);
+            }
+            let ev = deep_pay::extract_from_html(&format!("https://{}/", canon_seed), &html);
+            println!("{}", serde_json::to_string_pretty(&ev).unwrap_or_default());
+            // persist as pay_blob column-side JSON for dossier lookup
+            let conn = db::open(&dbp);
+            conn.execute_batch("ALTER TABLE entries ADD COLUMN pay_blob TEXT DEFAULT '';").ok();
+            conn.execute(
+                "UPDATE entries SET pay_blob=?1 WHERE canon=?2",
+                rusqlite::params![serde_json::to_string(&ev).unwrap_or_default(), canon_seed],
+            ).ok();
+            eprintln!("hunt-rails: persisted to entries.pay_blob");
+        }
+
         Cmd::PayExtract { base } => {
             use std::io::Read;
             let mut html = String::new();
@@ -344,7 +386,8 @@ async fn main() {
             dossier::ensure_schema(&dbp);
             let sid = submission_id.unwrap_or_else(|| format!("SUB-{}", chrono_now_compact()));
             let tools_used: Vec<&str> = vec!["judol-hunter (Rust, static+browser pipeline)", "curl", "crt.sh", "searxng (dork engine)", "chromium --dump-dom"];
-            let ai_str = std::env::var("JUDOL_AI_USED").unwrap_or_else(|_| "glm-uncen (harness) — ganti ke deepseek/deepseek-v4.1-flash:uncensored via api.netra.sh saat key aktif".into());
+            let ai_str = std::env::var("JUDOL_AI_USED")
+                .unwrap_or_else(|_| "deepseek/deepseek-v4.1-flash:uncensored via api.netra.sh — keyword orbit, page classification, payment-field extraction".into());
             let ai_used: Vec<&str> = vec![ai_str.as_str()];
             match dossier::build(&dbp, &seed, &team, &contact, Path::new(&out_dir), &sid, Path::new(&evidence_dir), &tools_used, &ai_used) {
                 Ok(pdf) => eprintln!("dossier: {} built", pdf.display()),

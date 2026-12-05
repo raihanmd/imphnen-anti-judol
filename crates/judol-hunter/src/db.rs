@@ -48,6 +48,7 @@ pub fn open(path: &Path) -> Connection {
     )
     .expect("schema");
     // tolerant migration for pre-existing databases
+    conn.execute_batch("ALTER TABLE entries ADD COLUMN pay_blob TEXT DEFAULT '';").ok();
     let has_raw: bool = conn
         .prepare("PRAGMA table_info(entries)")
         .and_then(|mut st| {

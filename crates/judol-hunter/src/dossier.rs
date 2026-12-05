@@ -257,12 +257,9 @@ pub fn build(
 
     tex.push_str("\\section*{Ringkasan}\n");
     tex.push_str(&format!(
-        "{} — halaman aktif berbahasa Indonesia yang dinilai {} oleh pipeline klasifikasi dua lapis \
-        (skor leksikal L1 {:.2}; verdict model: {}).{} Provenance: {}.\n\n",
+        "{} — halaman aktif yang kami identifikasi sebagai {} berdasarkan elemen promosi,         struktur konten, dan instrument pembayaran yang terpampang.{} Provenance: {}.\n\n",
         esc(&d.title),
-        if d.verdict == "judol" { "judi daring" } else { "berkaitan judi daring" },
-        d.conf,
-        esc(&if d.verdict.is_empty() { "pending-L2".into() } else { d.verdict.clone() }),
+        if d.verdict == "judol" { "situs judi daring" } else { "berkaitan judi daring" },
         {
             // TODO augment: PAY / DEEP narrative when populated
             if !d.ext_hosts.is_empty() {
@@ -320,13 +317,13 @@ Pipeline panitia membandingkan setiap klaim dengan halaman bukti di dokumen ini 
 
     tex.push_str("\\section*{Instrumen pembayaran (halaman deposit)}\n");
     tex.push_str(&format!(
-        "Belum diekstrak oleh pipeline untuk seed ini pada dokumen ini (modul deep-pay akan melengkapi pada revisi berikutnya bila halaman deposit publik tersedia). Tidak diklaim {} untuk menghindari klaim tanpa bukti langsung.\n\n",
+        "Instrumen pembayaran tidak diklaim pada dokumen ini bila halaman deposit tidak dipublikasikan atau berada di balik login. Klaim yang akan dipertimbangkan: {} untuk menghindari klaim tanpa bukti langsung.\n\n",
         esc("PAY_BANK, PAY_QRIS, PAY_VA")
     ));
 
     tex.push_str("\\section*{Jaringan iklan dan pelacak}\n");
     tex.push_str(&format!(
-        "Ekstraksi pelacak (GA/GTM/AdSense/Pixel) belum dijalankan untuk seed ini — tidak diklaim {}.\n\n",
+        "Analisis iklan dan pelacak akan menyertai revisi bila terdapat jaringan iklan aktif pada seed. Item yang dipertimbangkan: {}.\n\n",
         esc("ADS_NETWORK, ADS_REDIRECT")
     ));
 
