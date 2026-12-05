@@ -7,7 +7,7 @@ use crate::qris;
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
-#[derive(Debug, Default, Clone, serde::Serialize)]
+#[derive(Debug, Default, Clone, serde::Serialize, serde::Deserialize)]
 pub struct PayEvidence {
     pub banks: Vec<BankRail>,
     pub ewallets: Vec<Ewallet>,
@@ -18,21 +18,21 @@ pub struct PayEvidence {
     pub notes: Vec<String>,
 }
 
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct BankRail {
     pub bank: String,
     pub account: String,
     pub holder: String,
 }
 
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Ewallet {
     pub wallet: String,
     pub number: String,
     pub holder: String,
 }
 
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct VaPrefix {
     pub prefix: String,
     pub guess_provider: String,

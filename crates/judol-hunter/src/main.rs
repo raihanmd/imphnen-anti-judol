@@ -466,7 +466,17 @@ async fn main() {
                     Some(contacts::extract(&html, &host_root))
                 }
             };
-            match dossier::build(&dbp, &seed, &team, &contact, Path::new(&out_dir), &sid, Path::new(&evidence_dir), &tools_used, &ai_used, contacts_data.as_ref()) {
+            // QRIS + PAY evidence — load from disk evidence dir (produced by browser-capture flow)
+            let stem = canon::canonical(&seed).unwrap_or_else(|| seed.clone());
+            let stem = stem.split('/').next().unwrap_or("").replace('.', "_");
+            let qris_pl_path = Path::new(&evidence_dir).join(format!("{stem}-qris-payload.txt"));
+            let qris_payload = std::fs::read_to_string(&qris_pl_path).ok().map(|s| s.trim().to_string());
+            let qris_ref = qris_payload.as_deref();
+            let pay_json_path = Path::new(&evidence_dir).join(format!("{stem}-pay.json"));
+            let pay_ev = std::fs::read_to_string(&pay_json_path).ok()
+                .and_then(|s| serde_json::from_str::<crate::deep_pay::PayEvidence>(&s).ok());
+            let pay_ref = pay_ev.as_ref();
+            match dossier::build(&dbp, &seed, &team, &contact, Path::new(&out_dir), &sid, Path::new(&evidence_dir), &tools_used, &ai_used, contacts_data.as_ref(), qris_ref, pay_ref) {
                 Ok(pdf) => eprintln!("dossier: {} built", pdf.display()),
                 Err(e) => { eprintln!("dossier error: {e}"); std::process::exit(1); }
             }

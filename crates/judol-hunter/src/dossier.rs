@@ -135,6 +135,8 @@ pub fn build(
     tools_used: &[&str],
     ai_used: &[&str],
     contacts_data: Option<&crate::contacts::Contacts>,
+    qris_payload: Option<&str>,
+    pay_ev: Option<&crate::deep_pay::PayEvidence>,
 ) -> Result<PathBuf, String> {
     ensure_schema(db_path);
     let conn = db::open(db_path);
@@ -173,7 +175,34 @@ pub fn build(
     if !d.og.is_empty() { claims.push(("EVID_FINGERPRINT".into(), format!("og:site_name + ext-host fingerprint: {}", d.og), 4)); }
     // ACT_TICKET uses the last page (dynamically determined below)
     let act_ticket_page = 8u32; // section 8 - Laporan/tindakan — statically positioned
-    
+
+    // ---- QRIS evidence integration (REAL payload, not screenshot-only) ----
+    let mut qris_parsed: Option<crate::qris::Qris> = None;
+    if let Some(pl) = qris_payload {
+        if let Some(q) = crate::qris::parse(pl) {
+            qris_parsed = Some(q.clone());
+            claims.push(("PAY_QRIS".into(), format!(
+                "NMID={} | {} — {} | CRC={} {} | txn-ref dynamic",
+                q.merchants.first().map(|m| m.nmid.as_str()).unwrap_or("-"),
+                q.merchant_name, q.city, q.crc_given,
+                if q.crc_valid {"✓ valid (recomputable)"} else {"✗ invalid"}
+            ), 5)); // section 5: payment
+        }
+    }
+
+    // ---- PAY rails from deep_pay evidence (PAY_BANK/EWALLET/VA) ----
+    if let Some(pe) = pay_ev {
+        for b in pe.banks.iter().take(3) {
+            claims.push(("PAY_BANK".into(), format!("{} {} a/n {}", b.bank, b.account, b.holder), 5));
+        }
+        for e in pe.ewallets.iter().take(2) {
+            claims.push(("PAY_EWALLET".into(), format!("{} {} a/n {}", e.wallet, e.number, e.holder), 5));
+        }
+        for v in pe.va_prefixes.iter().take(2) {
+            claims.push(("PAY_VA".into(), format!("prefix {} ({}): {}{}", v.prefix, v.guess_provider, v.prefix, v.number), 5));
+        }
+    }
+
     // Contacts/LINK_ALT enrichment: evidence of mirror + cluster identity
     let has_link_alt = contacts_data
         .map(|c| c.amphtml.len() + c.alternates.len() + c.canonical.len() >= 2)
@@ -349,11 +378,33 @@ Pipeline panitia membandingkan setiap klaim dengan halaman bukti di dokumen ini 
         tex.push_str("Tidak diekstrak (modul kontak belum dijalankan untuk seed ini).\n\n");
     }
 
-    tex.push_str("\\section*{Instrumen pembayaran (halaman deposit)}\n");
-    tex.push_str(&format!(
-        "Instrumen pembayaran tidak diklaim pada dokumen ini bila halaman deposit tidak dipublikasikan atau berada di balik login. Klaim yang akan dipertimbangkan: {} untuk menghindari klaim tanpa bukti langsung.\n\n",
-        esc("PAY_BANK, PAY_QRIS, PAY_VA")
-    ));
+    tex.push_str("\\section*{Instrumen pembayaran (halaman deposit)}\\n");
+    let pay_claim_items: Vec<_> = claims.iter().filter(|(c, _, _)| c.starts_with("PAY_")).cloned().collect();
+    if pay_claim_items.is_empty() && qris_parsed.is_none() {
+        tex.push_str(&format!(
+            "Instrumen pembayaran tidak diklaim pada dokumen ini bila halaman deposit tidak dipublikasikan atau berada di balik login. Klaim yang akan dipertimbangkan: {} untuk menghindari klaim tanpa bukti langsung.\\n\\n",
+            esc("PAY_BANK, PAY_QRIS, PAY_VA")
+        ));
+    } else {
+        tex.push_str("\\begin{longtable}{p{3.2cm}p{9.4cm}}\\n\\toprule\\n\\textbf{Metode} & \\textbf{Detail terpampang} \\\\\\ \\midrule\\n");
+        for (code, why, _) in &pay_claim_items {
+            tex.push_str(&format!("{} & {} \\\\\\ \n", esc(code), esc(why)));
+        }
+        if let Some(q) = &qris_parsed {
+            tex.push_str(&format!(
+                "QRIS & NMID={} — {} ({}) — amount {} — CRC {} valid={} \\\\\\ \n",
+                esc(&q.merchants.first().map(|m| m.nmid.clone()).unwrap_or_default()),
+                esc(&q.merchant_name), esc(&q.city),
+                esc(q.amount.as_deref().unwrap_or("-")),
+                esc(&q.crc_given), if q.crc_valid {"ya"} else {"tidak"}
+            ));
+        }
+        tex.push_str("\\bottomrule\\end{longtable}\\n\\n");
+        if let Some(pl) = qris_payload {
+            tex.push_str("\\paragraph{QRIS payload literal (EMVCo TLV).}\\n");
+            tex.push_str(&format!("\\begin{{lstlisting}}\n{}\n\\end{{lstlisting}}\n\n", esc(pl)));
+        }
+    }
 
     tex.push_str("\\section*{Jaringan iklan dan pelacak}\n");
     tex.push_str(&format!(
