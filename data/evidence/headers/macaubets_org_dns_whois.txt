@@ -1,0 +1,9 @@
+$ dig +short A macaubets.org
+104.21.33.238
+172.67.151.175
+
+$ dig +short NS macaubets.org
+howard.ns.cloudflare.com.
+raegan.ns.cloudflare.com.
+
+$ whois -h whois.verisign-grs.com macaubets.org | grep -Ei "registrar|created|updated|abuse"

@@ -1,0 +1,8 @@
+$ dig +short A fpssa.com.ar
+198.143.174.82
+
+$ dig +short NS fpssa.com.ar
+ns2.hypersys-hosting.com.
+ns1.hypersys-hosting.com.
+
+$ whois -h whois.verisign-grs.com fpssa.com.ar | grep -Ei "registrar|created|updated|abuse"

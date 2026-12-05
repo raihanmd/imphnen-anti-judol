@@ -1,0 +1,23 @@
+$ curl -sSI https://lottoworks.site/
+HTTP/2 200 
+date: Sat, 05 Dec 2026 17:53:39 GMT
+content-type: text/html
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+last-modified: Sat, 21 Nov 2026 00:17:46 GMT
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=VGMdMX3t%2BwJdlqBR332llYICjoyOb21M8i20qz6olDU2jaZ7qhKr8R6dWZhX%2Fz%2B7mjjRSYin1pHMZ3LxI6DOkIBurRTdwGa9AuMBx1tKGeA4BqlSbY%2F29lQhscnobFBo8GYRlctbklQACHosuZ0%3D"}]}
+vary: Accept-Encoding
+server: cloudflare
+x-powered-by: CyberPanel-OLS/2.5.0
+x-turbo-charged-by: LiteSpeed
+cf-cache-status: DYNAMIC
+cf-ray: a654e95b6c4b68b7-SIN
+alt-svc: h3=":443"; ma=86400
+
+
+$ dig +short A lottoworks.site
+172.67.143.249
+104.21.71.82
+
+$ dig +short NS lottoworks.site
+ray.ns.cloudflare.com.
+sydney.ns.cloudflare.com.

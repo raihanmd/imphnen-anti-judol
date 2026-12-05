@@ -1,0 +1,12 @@
+$ dig +short A narcisistas.com
+104.21.62.114
+172.67.223.94
+
+$ dig +short NS narcisistas.com
+ashley.ns.cloudflare.com.
+matt.ns.cloudflare.com.
+
+$ whois -h whois.verisign-grs.com narcisistas.com | grep -Ei "registrar|created|updated|abuse"
+   Updated Date: 2026-11-16T11:02:05Z
+   Creation Date: 2016-11-02T19:01:46Z
+   Registrar: GoDaddy.com, LLC

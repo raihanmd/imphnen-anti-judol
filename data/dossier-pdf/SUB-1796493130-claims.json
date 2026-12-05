@@ -1,0 +1,18 @@
+{
+  "submission_id": "SUB-1796493130",
+  "team": "JASKDHOIASJDNKSMCNAC",
+  "seed_domain": "narcisistas.com",
+  "category_claim": "judol",
+  "found_at": "2026-12-05T17:52:00+07:00",
+  "claims": [
+    {"item_code": "EVID_KEYWORD", "evidence_page": 2},
+    {"item_code": "EVID_FINGERPRINT", "evidence_page": 2},
+    {"item_code": "KLASTER_SIG1", "evidence_page": 2},
+    {"item_code": "LINK_ALT", "evidence_page": 2},
+    {"item_code": "ACT_TICKET", "evidence_page": 3, "ref_id": "01a24754-622d-71fd-9752-3b02b702ac35"}
+  ],
+  "cluster_claim": [],
+  "tools_used": ["judol-hunter (Rust, static+browser pipeline)", "curl", "crt.sh", "searxng (dork engine)", "chromium --dump-dom"],
+  "ai_used": ["deepseek/deepseek-v4.1-flash:uncensored via api.netra.sh — keyword orbit, page classification, payment-field extraction"],
+  "contact": "security@raihanmd.xyz"
+}

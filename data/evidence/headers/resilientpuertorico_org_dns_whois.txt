@@ -1,0 +1,9 @@
+$ dig +short A resilientpuertorico.org
+172.67.139.128
+104.21.26.229
+
+$ dig +short NS resilientpuertorico.org
+dylan.ns.cloudflare.com.
+violet.ns.cloudflare.com.
+
+$ whois -h whois.verisign-grs.com resilientpuertorico.org | grep -Ei "registrar|created|updated|abuse"

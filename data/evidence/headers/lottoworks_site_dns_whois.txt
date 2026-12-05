@@ -1,0 +1,9 @@
+$ dig +short A lottoworks.site
+172.67.143.249
+104.21.71.82
+
+$ dig +short NS lottoworks.site
+ray.ns.cloudflare.com.
+sydney.ns.cloudflare.com.
+
+$ whois -h whois.verisign-grs.com lottoworks.site | grep -Ei "registrar|created|updated|abuse"

@@ -1,0 +1,12 @@
+$ dig +short A lessonsup.com
+104.21.94.136
+172.67.168.79
+
+$ dig +short NS lessonsup.com
+brett.ns.cloudflare.com.
+melinda.ns.cloudflare.com.
+
+$ whois -h whois.verisign-grs.com lessonsup.com | grep -Ei "registrar|created|updated|abuse"
+   Updated Date: 2026-09-02T13:52:24Z
+   Creation Date: 2015-09-08T18:05:41Z
+   Registrar: GoDaddy.com, LLC

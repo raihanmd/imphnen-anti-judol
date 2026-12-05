@@ -1,0 +1,21 @@
+$ curl -sSI https://macaubets.org/
+HTTP/2 301 
+date: Sat, 05 Dec 2026 17:53:39 GMT
+location: https://macaubet77s.org/
+server: cloudflare
+x-powered-by: CyberPanel-OLS/2.5.0
+x-turbo-charged-by: LiteSpeed
+cf-cache-status: DYNAMIC
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=6DNLE7vw5HGNEogt82YxcgCpcT4kvFypFMAqSwrgo1IRt6mgwrNNgeOky3vCxNHnyXuQTOG3oPRByvGU8sd2B7Fu9UIxoDwapOYp7D9bcU13UYY8XMyCvMXW96E9NHbDgRRXFXPsCQN9mPGY"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+cf-ray: a654e95c9d2c8d0a-SIN
+alt-svc: h3=":443"; ma=86400
+
+
+$ dig +short A macaubets.org
+172.67.151.175
+104.21.33.238
+
+$ dig +short NS macaubets.org
+howard.ns.cloudflare.com.
+raegan.ns.cloudflare.com.

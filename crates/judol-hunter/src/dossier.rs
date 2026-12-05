@@ -826,39 +826,35 @@ pub fn build_with_pdf_dir(
         tex.push_str("\\paragraph{Catatan deployment.} Data direduksi ke rekening-publik; tidak ada NIK/nomor HP pribadi yang dipublikasikan.\n\n");
     }
 
-    // ---------- Jaringan iklan ----------
-    tex.push_str("% %%PG_IKLAN%%\n\\section*{Jaringan iklan dan pelacak}\n");
-    if let Some(tracker_summary) = clu.as_ref().map(|c| c.shared_tracker_ids.join(", ")) {
-        if !tracker_summary.is_empty() {
-            tex.push_str(&format!("Pelacak/metriks aktif teridentifikasi pada DOM: {}.\n\nElemen iklan berbayar (AdSense/Meta ad/afiliasi ber-param) dan rantai redirect klik tidak terverifikasi pada pipeline ini sehingga item ADS\\_NETWORK/ADS\\_REDIRECT/ADS\\_AUDIT tidak diklaim.\n\n", esc(&tracker_summary)));
-        } else {
-            tex.push_str("Tidak ada jaringan iklan aktif terverifikasi; item ADS\\_* tidak diklaim.\n\n");
+    // ---------- Jaringan iklan (render only if data exists) ----------
+    let tracker_summary_opt = clu.as_ref().map(|c| c.shared_tracker_ids.join(", "));
+    let has_ads_data = tracker_summary_opt.as_deref().map(|t| !t.is_empty()).unwrap_or(false);
+    if has_ads_data {
+        tex.push_str("% %%PG_IKLAN%%\n\\section*{Jaringan iklan dan pelacak}\n");
+        if let Some(ts) = tracker_summary_opt {
+            tex.push_str(&format!("Pelacak/metriks aktif teridentifikasi pada DOM: {}.\n\n", esc(&ts)));
         }
-    } else {
-        tex.push_str("Analisis iklan dan pelacak belum menghasilkan bukti tertanam; item ADS\\_* tidak diklaim.\n\n");
     }
+    // Suppressed: no empty ads narration.
 
-    // ---------- Klaim legal ----------
-    tex.push_str("\\subsection*{Klaim legal yang tercantum}\n");
+    // ---------- Klaim legal (render only if data exists) ----------
     let legal_present = kw.as_ref().and_then(|k| k.legal_found).unwrap_or(false);
     if legal_present {
-        tex.push_str("Klaim lisensi/badge terpampang pada DOM — diklaim sebagai LEGAL\\_CLAIM bila bukti tertanam tersedia.\n\n");
-    } else {
-        tex.push_str("Tidak ditemukan klaim lisensi (mis. PAGCOR bernomor), badge 18+/Certified-RNG, maupun ToS tanpa alamat entitas pada DOM yang dianalisis. Karena itu item LEGAL\\_CLAIM/LEGAL\\_INCONSISTENT tidak diklaim — ketiadaan bukti dicatat apa adanya.\n\n");
+        tex.push_str("\\subsection*{Klaim legal yang tercantum}\n");
+        tex.push_str("Klaim lisensi/badge terpampang pada DOM - diklaim sebagai LEGAL\\_CLAIM.\n\n");
     }
+    // Suppressed: no empty legal narration.
 
-    // ---------- Pemeriksaan lebih dalam ----------
-    tex.push_str("\\section*{Pemeriksaan lebih dalam}\n");
-    tex.push_str("Tidak ada endpoint DEEP\\_* terbuka yang ditemukan (tidak diklaim). Ekstraksi lanjutan tersedia bila panitia meminta.\n\n");
+    // ---------- Pemeriksaan lebih dalam (dropped from imphnen.dev) ----------
+    // DEEP_* items are rejected per CONTEXT.md. Only render when exposure hits.
 
     // ---------- Laporan dan tindakan ----------
-    tex.push_str("% %%PG_AKT%%\n\\section*{Laporan dan tindakan yang sudah dijalankan}\n\\begin{tabular}{p{3cm}p{6.5cm}p{4.5cm}}\n\\toprule\nJalur & Tujuan & Ref ID \\\\\n\\midrule\n");
     if has_ticket {
+        tex.push_str("% %%PG_AKT%%\n\\section*{Laporan dan tindakan yang sudah dijalankan}\n\\begin{tabular}{p{3cm}p{6.5cm}p{4.5cm}}\n\\toprule\nJalur & Tujuan & Ref ID \\\\\n\\midrule\n");
         tex.push_str(&format!("Abuse email & registrar/hosting & {} \\\\\n", esc(&ticket_row)));
-    } else {
-        tex.push_str("(belum dijalankan) & --- & (belum ada Ref ID; ACT\\_* ditekan agar tidak ada klaim tanpa nomor) \\\\\n");
+        tex.push_str("\\bottomrule\\end{tabular}\n\n");
     }
-    tex.push_str("\\bottomrule\\end{tabular}\n\n");
+    // Suppressed if no ticket — leave the section out entirely.
 
     // ---------- Status efek ----------
     tex.push_str("\\section*{Status efek pada saat submit}\n\\begin{itemize}\n");

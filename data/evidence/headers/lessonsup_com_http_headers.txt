@@ -1,0 +1,19 @@
+$ curl -sSI https://lessonsup.com/
+HTTP/2 301 
+date: Sat, 05 Dec 2026 17:53:35 GMT
+content-type: text/html; charset=UTF-8
+location: https://www.lessonsup.com
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=WInZBVhcii5W%2BlQJ2Ei8PecZZTERdoLhKctJdR9BSjRb7DxmRTlhWLLssdFBhc2CduH0OnBjFqeaXlr32vQ9dZ8ia2TFqaEfsu77xvCuD9%2BrJ1qVhrw%2B6%2FuY910Qq5nF"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+server: cloudflare
+cf-ray: a654e9428f5aa988-SIN
+alt-svc: h3=":443"; ma=86400
+
+
+$ dig +short A lessonsup.com
+104.21.94.136
+172.67.168.79
+
+$ dig +short NS lessonsup.com
+brett.ns.cloudflare.com.
+melinda.ns.cloudflare.com.

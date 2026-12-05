@@ -1,0 +1,22 @@
+$ curl -sSI https://resilientpuertorico.org/
+HTTP/2 200 
+date: Sat, 05 Dec 2026 17:53:35 GMT
+content-type: text/html
+last-modified: Tue, 12 May 2026 20:20:38 GMT
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=cwCOK6GR03P6Wnbr1hI7KFvMUK2Wm%2BnKc8OK3b1CxgOWvjuEia9ojsLwR%2FeTjtTtwdhka4frEGK4qHpGP5QSSmKn1ChNb0FyiqlQf%2Bc8kOSDfQmKiMYYjFV9j75NLMhfQ29VLd4Cc4nx0zjgECBBPhjyXRrP0A%3D%3D"}]}
+vary: Accept-Encoding
+server: cloudflare
+x-turbo-charged-by: LiteSpeed
+cf-cache-status: DYNAMIC
+cf-ray: a654e9442ac726db-SIN
+alt-svc: h3=":443"; ma=86400
+
+
+$ dig +short A resilientpuertorico.org
+104.21.26.229
+172.67.139.128
+
+$ dig +short NS resilientpuertorico.org
+dylan.ns.cloudflare.com.
+violet.ns.cloudflare.com.

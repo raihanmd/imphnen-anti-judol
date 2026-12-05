@@ -1,0 +1,19 @@
+{
+  "submission_id": "SUB-1796493119",
+  "team": "JASKDHOIASJDNKSMCNAC",
+  "seed_domain": "resilientpuertorico.org",
+  "category_claim": "judol",
+  "found_at": "2026-12-05T17:52:00+07:00",
+  "claims": [
+    {"item_code": "EVID_KEYWORD", "evidence_page": 2},
+    {"item_code": "EVID_FINGERPRINT", "evidence_page": 2},
+    {"item_code": "KLASTER_SIG1", "evidence_page": 2},
+    {"item_code": "KLASTER_3", "evidence_page": 2},
+    {"item_code": "LINK_ALT", "evidence_page": 3},
+    {"item_code": "ACT_TICKET", "evidence_page": 4, "ref_id": "01a24754-5fb2-729a-a1a5-4e8e23ff8b4e"}
+  ],
+  "cluster_claim": ["qqtogeltotoindonesia.com", "newmacau.co", "toto-chelsea.com", "meetploog.com", "vitamin-discounts.com", "livesgpaceh.com"],
+  "tools_used": ["judol-hunter (Rust, static+browser pipeline)", "curl", "crt.sh", "searxng (dork engine)", "chromium --dump-dom"],
+  "ai_used": ["deepseek/deepseek-v4.1-flash:uncensored via api.netra.sh — keyword orbit, page classification, payment-field extraction"],
+  "contact": "security@raihanmd.xyz"
+}
