@@ -96,3 +96,9 @@ Full policy: [`docs/SOURCES.md`](docs/SOURCES.md).
 
 Project code: TBD before first commit. Data sources credited in
 [`docs/SOURCES.md`](docs/SOURCES.md).
+
+## Public dataset
+
+`data/confirmed_judol.json` — curated list of apex-domain judol findings,
+each with title + confidence + source-provenance. Maintained by the
+`judol-hunter` pipeline (see `docs/` for methodology).

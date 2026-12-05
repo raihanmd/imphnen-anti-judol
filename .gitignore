@@ -7,3 +7,6 @@ crates/judol-hunter/target/
 
 # OS/editor noise
 .DS_Store
+
+.playwright-mcp/
+data/*.db
