@@ -121,23 +121,36 @@ pub fn run(db_path: &Path, gates: Gates, batch: usize) -> Result<(usize, usize),
         return Ok((0, 0));
     }
 
-    for (idx, (_k, form, _label)) in rows.iter().enumerate() {
+    // Compute point-value per submission to sort quality-first
+    let pts_of = |label: &str| -> u32 {
+        match label {
+            "ok" => 6, // base 1+keyword1+klaster1+fingerprint1+sig1 = rough min-cluster
+            "doubt" => 3,
+            _ => 1,
+        }
+    };
+    let mut rows_with_pts: Vec<(u32, String, String, String)> = rows.iter()
+        .map(|(k, form, label)| (pts_of(label), form.clone(), k.clone(), label.clone()))
+        .collect();
+    rows_with_pts.sort_by(|a, b| b.0.cmp(&a.0)); // highest pts first
+
+    for (idx, (_pts, form, _k, _label)) in rows_with_pts.iter().enumerate() {
         print!("{form}");
         if (idx + 1) % batch == 0 && idx + 1 != total {
             println!();
-            println!("# --- batch break (kiriman berikut) — jeda 3 detik ---");
+            println!("# --- batch break (kiriman berikut) -- jeda 3 detik ---");
         } else {
             println!();
         }
     }
 
     if gates.mark_exported {
-        for (k, _, _) in &rows {
+        for (_pts, _form, k, _label) in &rows_with_pts {
             conn.execute("UPDATE entries SET exported=1 WHERE canon=?1", [k.as_str()])
                 .map_err(|e| e.to_string())?;
         }
     }
-    eprintln!("export: {total} eligible, batch={batch}, marked_exported={}", gates.mark_exported);
+    eprintln!("export: {total} eligible (sorted quality-first), batch={batch}, marked_exported={}", gates.mark_exported);
     Ok((total, batch))
 }
 
