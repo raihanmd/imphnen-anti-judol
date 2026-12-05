@@ -228,14 +228,42 @@ overlap external-hosts antara seed dan anggota klaster; dirender dari
 
 Rails yang dipublikasikan via halaman deposit dan berpotensi melewati
 halaman publik ke daftar \texttt{/Sub/Sub\_Deposit.aspx}. Multi-rails
-(YT/VA/QRIS) akan diverifikasi saat \texttt{browser-flow}. Saat ini
-terverifikasi automatic-probe:
+(QRIS/Bank/E-wallet/VA) akan diverifikasi saat \texttt{browser-flow}.
 
-\begin{longtable}{p{3.5cm}p{10cm}}
+\textbf{Urutan prioritas bukti pembayaran.} Prefix VA \emph{tidak}
+secara langsung mengidentifikasi operator merchant; ia hanya menandai
+rail payment-gateway. Oleh karena itu presentasi bukti disusun:
+\begin{enumerate}
+  \item \textbf{PRIMER --- QRIS (payload terdecode):} NMID,
+        nama merchant, kota, amount, CRC valid. Identitas merchant
+        resmi terdaftar pada bank acquirer/PMI --- cross-reference
+        orang nyata tercepat bagi aparat. Blok QRIS payload literal
+        (EMVCo TLV) di bawah diaktifkan hanya bila \texttt{qris\_parsed}
+        tersedia (hasil \texttt{zbarimg}).
+  \item \textbf{SEKUNDER --- Rail transfer bank:} nama bank + nomor
+        rekening + ``atas nama'' orang/perusahaan nyata yang
+        terpampang pada halaman deposit.
+  \item \textbf{TERSIER --- E-wallet (DANA/OVO/GoPay):} nomor tujuan
+        + nama ``atas nama'' saat checkout.
+  \item \textbf{KEEMPAT --- Prefix VA:} \emph{(payment-gateway rail ---
+        indirect)} --- kontekstual saja; see eskalasi di Bagian~6b.
+\end{enumerate}
+
+\textbf{Catatan untuk laporan:} \textbf{QRIS dan transfer bank adalah
+bukti primer} --- keduanya membawa identitas orang nyata (atas nama /
+NMID merchant) yang dapat dicocokkan polisi. Prefix VA hanya bukti
+kontekstual.
+
+Blok berikut adalah bukti rail KEEMPAT (automatic-probe), dipertahankan
+untuk konteks namun didemosi dalam ordering klaim (lihat Bagian~2):
+
+\begin{longtable}{p{4.4cm}p{9.1cm}}
 \toprule \textbf{Metode} & \textbf{Detail terpampang} \\ \midrule
-Virtual Account (prefix 8750) & Nomor lengkap \texttt{8750-0000-0000-0004};
+Virtual Account \emph{(payment-gateway rail --- indirect)}
+(prefix 8750) & Nomor lengkap \texttt{8750-0000-0000-0004};
 provider: ShopeePay/Xendit family \\
-Virtual Account (prefix 3968) & Nomor lengkap \texttt{3968-2539-6825-395};
+Virtual Account \emph{(payment-gateway rail --- indirect)}
+(prefix 3968) & Nomor lengkap \texttt{3968-2539-6825-395};
 provider: Midtrans-class (Italy/Spain region fallback) \\
 \bottomrule \end{longtable}
 
@@ -244,6 +272,8 @@ provider: Midtrans-class (Italy/Spain region fallback) \\
 \texttt{875000000000004} = unique per-merchant normalization.
 Prefix \texttt{3968} -- Midtrans-payment-gateway family, common at
 \texttt{payment.midtrans.com} middleware. Verify sub-currency code.
+Analisis ini kontekstual: prefix menunjuk aggregator, bukan operator;
+identifikasi operator ditunggu dari bukti PRIMER/SEKUNDER di atas.
 
 % --- Screenshot 03: tabel rails-payment (render dari PayEvidence JSON) ---
 % Bila PayEvidence JSON tersedia, render tabelnya menjadi PNG/teks-typeset;

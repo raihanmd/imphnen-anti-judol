@@ -941,36 +941,38 @@ pub fn build_with_pdf_dir(
 
     // ---- pass 1: compile to discover real section pages ----
     compile(true);
+    // ---- iterative convergence: compile, resolve real section pages from the
+    // compiled PDF, rewrite claims pages, recompile — until mapping is stable.
     let pdf_probe = pdf_dir_abs.join(format!("{submission_id}.pdf"));
-    let marker_pages = if pdf_probe.exists() { resolve_marker_pages(&pdf_probe) } else { BTreeMap::new() };
+    let mut marker_pages = if pdf_probe.exists() { resolve_marker_pages(&pdf_probe) } else { BTreeMap::new() };
+    let mut claims_json_final = String::new();
 
-    let last_page_hint = marker_pages.values().copied().max().unwrap_or(3);
-    let page_of = |code: &str| -> u32 {
-        let m = marker_for(code);
-        *marker_pages.get(m).unwrap_or(&last_page_hint)
-    };
-    let _ = last_page_hint; // captured by closure above
+    for round in 0..4 {
+        let page_of = |code: &str| -> u32 {
+            let m = marker_for(code);
+            marker_pages.get(m).copied().unwrap_or(3)
+        };
+        claims_json_final = build_claims_json(
+            book.to_json_claims(&page_of, if has_ticket { Some((ticket_row.as_str(), page_of("ACT_TICKET"))) } else { None }),
+            cluster_csv_of(true),
+        );
+        let claims_tbl_final: String = book.dedup().iter()
+            .map(|(c, dasar)| format!("{} & {} & {} & {} \\\\ \n", esc(c), esc(dasar), pts(c), page_of(c)))
+            .collect();
 
-    // ---- stage 2: rewrite claims.json + table with real pages ----
-    let claims_json_final = build_claims_json(
-        book.to_json_claims(&page_of, if has_ticket { Some((ticket_row.as_str(), page_of("ACT_TICKET"))) } else { None }),
-        cluster_csv_of(true),
-    );
+        let tex_round = tex
+            .replace("%%CLAIMSJSON%%", &unesc_listing(&esc(&claims_json_final)))
+            .replace("%%CLAIMTBL%%", &claims_tbl_final);
+        std::fs::write(&tex_path, sanitize(&tex_round)).map_err(|e| e.to_string())?;
 
-    let claims_tbl_final: String = book.dedup().iter()
-        .map(|(c, dasar)| format!("{} & {} & {} & {} \\\\ \n", esc(c), esc(dasar), pts(c), page_of(c)))
-        .collect();
+        compile(round == 0);
+        if !pdf_probe.exists() { break; }
+        let fresh = resolve_marker_pages(&pdf_probe);
+        if fresh == marker_pages { break; }
+        marker_pages = fresh;
+    }
 
-    let tex2 = tex
-        .replace("%%CLAIMSJSON%%", &unesc_listing(&esc(&claims_json_final)))
-        .replace("%%CLAIMTBL%%", &claims_tbl_final);
-    std::fs::write(&tex_path, sanitize(&tex2)).map_err(|e| e.to_string())?;
-
-    // ---- pass 2 (twice for stable refs) ----
-    compile(true);
-    compile(false);
-
-    let pdf = pdf_dir_abs.join(format!("{submission_id}.pdf"));
+    let pdf = pdf_probe.clone();
     if !pdf.exists() {
         let log = pdf_dir_abs.join(format!("{submission_id}.log"));
         let tail = std::fs::read_to_string(&log).unwrap_or_default();
