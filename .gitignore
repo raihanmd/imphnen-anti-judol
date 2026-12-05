@@ -12,3 +12,7 @@ crates/judol-hunter/target/
 !data/evidence/*-qris-payload.txt
 !data/confirmed_judol.json
 !data/seed_pool_final.json
+*.aux
+*.log
+*.out
+*.tex
