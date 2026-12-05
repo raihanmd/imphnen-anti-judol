@@ -39,6 +39,10 @@ directory (build v0.4, 2026-11-26, linux x86_64). Rebuild from repo root:
 | `verify [--limit N]` | send doubt-zone entries to the L2 LLM → verdicts stored in DB |
 | `export [--batch 20] [--recheck-hours 6] [--mark] [--fresh-only-override] [--include-doorways]` | print eligible entries in batches; `--mark` flags them exported; `--fresh-only-override` widens the freshness gate to ~1 year (testing/dry-run); `--include-doorways` admits intermediate pages that merely link to confirmed judol landers (default: excluded, lander is the stronger entry) |
 | `serve [--addr 127.0.0.1:8787]` | zero-dependency HTML dashboard: funnel, final-verdict-judol list (L2 reasons + source trail), doorway inventory, freshness ratio |
+| `qris-parse <payload>` | parse EMVCo TLV QRIS payload → NMID, merchant, city, amount, CRC-valid flag (PAY_QRIS evidence core — committee can re-verify CRC) |
+| `abuse-prep --domains D... [--team T] [--contact E] [--out-dir DIR]` | WHOIS-bootstrap (IANA→registry→registrar, raw socket 43) → discover registrar + abuse emails → render RFC-5322 `.eml` complaint per domain (PREPARED mode: review files, SMTP transmit = later increment) |
+| `merge-shards --shards A.db B.db` | union isolated agent DBs into master (canon key identity; master rows win on conflict) |
+| `sync-targets` | emit `ref_targets` (external judol hosts revealed by victim pages) as probe-ready candidates and mark them enqueued |
 | `recheck` | stdin keys → stamps `ts_recheck` (proof of liveness) |
 | `stats` | funnel summary: total / 200 / cards / labels / verdicts / eligible |
 
@@ -107,6 +111,29 @@ label `doubt` for investigation, never exported.
 Judol pages frequently disguise their titles as scientific/news text, so the
 reviewer focuses on body copy, promo language, and asset hosts. Verdicts with
 confidence and reason are stored in the DB.
+
+### 4b. Payment & abuse evidence (PAY_QRIS / ACT_TICKET path)
+
+`qris.rs` decodes QRIS payloads (EMVCo TLV) deterministically — NMID, merchant
+name, city, dynamic amount, and a **CRC16 the committee can recompute**. This
+is the strongest PAY evidence class: not a screenshot reading, a math check.
+Feed decoded payloads into the dossier evidence table verbatim.
+
+`abuse-prep` performs WHOIS bootstrap (IANA → registry → registrar) via raw
+socket 43, auto-discovers the registrar abuse mailbox, and stages an RFC-5322
+complaint `.eml` per seed domain under `--out-dir`. Flow:
+
+1. Stage: `judol-hunter abuse-prep --domains <seeds> --team <TIM> --contact <email>`
+2. **Populate the `pay_lines` section** inside each `.eml` with real PAY_*
+   evidence from the DB before sending (placeholder marked in file).
+3. SMTP transmission is a later increment — when creds are configured, keep
+   every provider reply / ticket number and record it as `ACT_TICKET ref_id`
+   in claims.json. Follow-ups may graduate to `ACT_ACK` → `ACT_NXDOMAIN`
+   (verify with `probe` until DNS dies → claim the 5-pointer).
+
+Aggressiveness policy: findings and abuse-flow aggression yes; destructive
+attacks no (handbook [DQ] rules on fabricated tickets/DOM edits). `DEEP_WRITE`
+requires before/after + restoration — protocol first, if ever.
 
 ### 5. Export & submit
 

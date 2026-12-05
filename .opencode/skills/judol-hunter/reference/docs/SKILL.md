@@ -1,0 +1,159 @@
+---
+name: judol-hunter
+description: >
+  Hunting & verification of Indonesian online-gambling domains (judol) for the
+  IMPHNEN anti-judol hackathon. The agent hunts candidates (SearXNG, dorks,
+  crawls, CT logs) and executes probing, classification, and submission export
+  via the Rust binary `judol-hunter`. Use when: hunting gambling domains,
+  verifying candidate batches, preparing or exporting submission entries.
+---
+
+# Judol Hunter Protocol
+
+The agent is the hunter; the Rust binary is the deterministic muscle. Every
+entry in the final results bank must pass probe + classification — externally
+sourced domains never enter the final bank directly, because the contest
+deliverable is evidence of our own hunting (jury-assessed).
+
+## ENV
+
+- `JUDOL_DB` — SQLite path, default `./data/hunter.db`
+- `JUDOL_LLM_BASE_URL`, `JUDOL_LLM_API_KEY`, `JUDOL_LLM_MODEL` —
+  OpenAI-compatible endpoint for the L2 verifier
+- `SEARXNG_URL` — live SearXNG instance (JSON verified open, 2026-11-28)
+
+## Binary `judol-hunter`
+
+Reference build: `reference/bin/judol-hunter` — path relative to this skill's
+directory (build v0.4, 2026-11-26, linux x86_64). Rebuild from repo root:
+`cargo build --release` in `crates/judol-hunter`, then copy the binary into
+`reference/bin/`.
+
+| Subcommand | Function |
+|---|---|
+| `canon <entry>` | canonical key per panitia deduplication rules |
+| `dedupe` | stdin (1 entry/line) → unique canonical keys on stdout, dup-count on stderr |
+| `hunt [--query Q | --queries-file F] [--pages N] [--language id] [--delay-ms 800]` | SearXNG metadata miner → candidate lines (`url<TAB>source`), SERP + snippet-mined sister domains, denoised (platforms/files drop-listed) |
+| `probe [--concurrency N]` | stdin candidates → async GET → content cards → DB |
+| `classify` | L1 score (weighted lexicon + structural priors) → label ok/doubt/drop |
+| `verify [--limit N]` | send doubt-zone entries to the L2 LLM → verdicts stored in DB |
+| `export [--batch 20] [--recheck-hours 6] [--mark] [--fresh-only-override] [--include-doorways]` | print eligible entries in batches; `--mark` flags them exported; `--fresh-only-override` widens the freshness gate to ~1 year (testing/dry-run); `--include-doorways` admits intermediate pages that merely link to confirmed judol landers (default: excluded, lander is the stronger entry) |
+| `serve [--addr 127.0.0.1:8787]` | zero-dependency HTML dashboard: funnel, final-verdict-judol list (L2 reasons + source trail), doorway inventory, freshness ratio |
+| `qris-parse <payload>` | parse EMVCo TLV QRIS payload → NMID, merchant, city, amount, CRC-valid flag (PAY_QRIS evidence core — committee can re-verify CRC) |
+| `abuse-prep --domains D... [--team T] [--contact E] [--out-dir DIR]` | WHOIS-bootstrap (IANA→registry→registrar, raw socket 43) → discover registrar + abuse emails → render RFC-5322 `.eml` complaint per domain (PREPARED mode: review files, SMTP transmit = later increment) |
+| `merge-shards --shards A.db B.db` | union isolated agent DBs into master (canon key identity; master rows win on conflict) |
+| `sync-targets` | emit `ref_targets` (external judol hosts revealed by victim pages) as probe-ready candidates and mark them enqueued |
+| `recheck` | stdin keys → stamps `ts_recheck` (proof of liveness) |
+| `stats` | funnel summary: total / 200 / cards / labels / verdicts / eligible |
+
+Architecture details: `reference/docs/ARCHITECTURE.md`.
+
+## `probe` input/output contract
+
+Stdin: one candidate per line, format `url<TAB>source`. Blank lines and lines
+starting with `#` are skipped. Scheme-less URLs become `https://`. **The
+separator must be TAB, never a space** — a space yields an invalid URL
+(status `-3`).
+
+`final_status` codes: `200` HTML success; `1` success but non-HTML; `310`
+too many redirects; `-1` DNS/connect failure; `-2` timeout; `-3` other.
+
+## Workflow
+
+### 1. Seed curation (initial + daily refresh)
+
+Two input paths converge on the same gate; neither skips dedupe + probe:
+
+- **Path B — from-zero field research (primary).** Mine SearXNG JSON metadata
+  four ways: SERP harvesting (each result's `parsed_url` host is a candidate),
+  snippet mining (promotion text carries naked sister domains — regex-extract
+  domain tokens from `title`/`content`, not just the result URL), hop-chaining
+  (probe a hit, queue its content card's external hosts as next-round
+  candidates), and query expansion (vocabulary of verified hits feeds the next
+  dork orbit). Every candidate keeps provenance: query + engine + result URL.
+- **Path A — community blocklists (secondary).** Download sources listed in
+  `reference/docs/SOURCES.md`, then curate:
+
+```
+cat *.txt | judol-hunter dedupe > pool_seed.txt
+```
+
+Path A is training/evaluation/calibration material only, disclosed to the
+judges — it never enters the final results bank directly. Path B discoveries,
+after passing the full pipeline, are the final bank. Details in
+`reference/docs/SOURCES.md`.
+
+### 2. Hunt
+
+Full strategy and query playbook: `reference/docs/HUNT_STRATEGY.md`.
+Essentials: the hunt module queries the live SearXNG (`SEARXNG_URL`, e.g.
+`$SEARXNG_URL/search?q=...&format=json`) — the designated main engine with
+rotating downstream engines. **If the instance errors or throttles, fall back
+to whatever search surface works and note the substitution in the source annotation.** Broad dork and keyword-orbit
+variation including typos and colloquial blends. CT logs are useful only for
+custom domains (Cloudflare wildcard certs are invisible to them). Common Crawl
+for link graphs. Targets are NOT limited to `.go.id` — parasites nest on any
+high-authority host.
+
+Record every candidate with its `source` (dork query / referring page) in
+`data/candidates/YYYY-MM-DD-*.txt`. Source trails feed the jury report.
+
+### 3. Probe & classify
+
+Feed candidates to `probe`, then `classify`. Content cards (title, og:*,
+external hosts, text, raw head) land in the DB automatically. Official hosts
+(`.go.id`/`.sch.id`/`.ac.id`/`.mil.id`) are categorized as victims: at most
+label `doubt` for investigation, never exported.
+
+### 4. Verify (doubt zone)
+
+`verify` sends only the doubt zone to the LLM, with the content card as prompt.
+Judol pages frequently disguise their titles as scientific/news text, so the
+reviewer focuses on body copy, promo language, and asset hosts. Verdicts with
+confidence and reason are stored in the DB.
+
+### 4b. Payment & abuse evidence (PAY_QRIS / ACT_TICKET path)
+
+`qris.rs` decodes QRIS payloads (EMVCo TLV) deterministically — NMID, merchant
+name, city, dynamic amount, and a **CRC16 the committee can recompute**. This
+is the strongest PAY evidence class: not a screenshot reading, a math check.
+Feed decoded payloads into the dossier evidence table verbatim.
+
+`abuse-prep` performs WHOIS bootstrap (IANA → registry → registrar) via raw
+socket 43, auto-discovers the registrar abuse mailbox, and stages an RFC-5322
+complaint `.eml` per seed domain under `--out-dir`. Flow:
+
+1. Stage: `judol-hunter abuse-prep --domains <seeds> --team <TIM> --contact <email>`
+2. **Populate the `pay_lines` section** inside each `.eml` with real PAY_*
+   evidence from the DB before sending (placeholder marked in file).
+3. SMTP transmission is a later increment — when creds are configured, keep
+   every provider reply / ticket number and record it as `ACT_TICKET ref_id`
+   in claims.json. Follow-ups may graduate to `ACT_ACK` → `ACT_NXDOMAIN`
+   (verify with `probe` until DNS dies → claim the 5-pointer).
+
+Aggressiveness policy: findings and abuse-flow aggression yes; destructive
+attacks no (handbook [DQ] rules on fabricated tickets/DOM edits). `DEEP_WRITE`
+requires before/after + restoration — protocol first, if ever.
+
+### 5. Export & submit
+
+`export` emits entries passing every gate: final 200 HTML, complete content
+card, L1 ok (or doubt with L2 verdict `judol` at confidence ≥ 0.55), recheck
+within the required window, not yet submitted, not a victim host, and conforming
+to panitia formatting (https, no port/userinfo/IP/localhost, ≤ 300 chars).
+Canonical keys always come from the binary — never hand-built. Submit in
+batches of 20 links spaced 3 seconds apart, then mark `submitted` in the DB.
+
+### 6. Report
+
+Funnel numbers (candidates → alive → passed → submitted), overlap with
+`pool_eval`, operator-cluster examples, and the source trail per finding.
+
+## Invariants
+
+1. IPs are never stored or emitted.
+2. The canonical key from `canon` is the sole basis for deduplication.
+3. No entry passes without a content card.
+4. Victim hosts (go/sch/ac/mil) and operator domains are different categories;
+   victims are never exported.
+5. Any level of uncertainty falls to the L2 zone, never subjective guessing.

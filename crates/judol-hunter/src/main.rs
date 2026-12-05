@@ -1,4 +1,5 @@
 mod canon;
+mod abuse;
 mod card;
 mod classify;
 mod db;
@@ -69,6 +70,18 @@ enum Cmd {
         hops: usize,
         #[arg(long, default_value_t = true)]
         emit_slugs: bool,
+    },
+    /// WHOIS abuse-contact lookup + complaint .eml generator (prepared mode)
+    AbusePrep {
+        /// seed domains (repeatable / space separated)
+        #[arg(long, num_args = 1..)]
+        domains: Vec<String>,
+        #[arg(long, default_value = "TeamUnnamed")]
+        team: String,
+        #[arg(long, default_value = "contact@example.org")]
+        contact: String,
+        #[arg(long, default_value = "./data/abuse_out")]
+        out_dir: String,
     },
     /// Parse a pasted QRIS EMVCo payload (debug/verification aid)
     QrisParse { payload: String },
@@ -241,6 +254,17 @@ async fn main() {
             match tgminer::run(clean, hops, emit_slugs).await {
                 Ok((cands, pages)) => eprintln!("tgmine: {cands} candidates from {pages} pages (hops={hops})"),
                 Err(e) => { eprintln!("tgmine error: {e}"); std::process::exit(1); }
+            }
+        }
+
+        Cmd::AbusePrep { domains, team, contact, out_dir } => {
+            if domains.is_empty() {
+                eprintln!("abuse-prep: need --domains a.com b.net ...");
+                std::process::exit(1);
+            }
+            match abuse::cmd_lookup_and_compose(&domains, &team, &contact, &out_dir) {
+                Ok(n) => eprintln!("abuse-prep: {n} complaints staged in {out_dir} (review before SMTP send)"),
+                Err(e) => { eprintln!("abuse-prep error: {e}"); std::process::exit(1); }
             }
         }
 
