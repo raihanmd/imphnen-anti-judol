@@ -134,6 +134,7 @@ pub fn build(
     evidence_dir: &Path,
     tools_used: &[&str],
     ai_used: &[&str],
+    contacts_data: Option<&crate::contacts::Contacts>,
 ) -> Result<PathBuf, String> {
     ensure_schema(db_path);
     let conn = db::open(db_path);
@@ -172,6 +173,23 @@ pub fn build(
     if !d.og.is_empty() { claims.push(("EVID_FINGERPRINT".into(), format!("og:site_name + ext-host fingerprint: {}", d.og), 4)); }
     // ACT_TICKET uses the last page (dynamically determined below)
     let act_ticket_page = 8u32; // section 8 - Laporan/tindakan — statically positioned
+    
+    // Contacts/LINK_ALT enrichment: evidence of mirror + cluster identity
+    let has_link_alt = contacts_data
+        .map(|c| c.amphtml.len() + c.alternates.len() + c.canonical.len() >= 2)
+        .unwrap_or(false);
+    if has_link_alt {
+        claims.push(("LINK_ALT".into(), "Halaman link alternatif + mirror ditemukan (canonical/amphtml/alternate)".into(), 4));
+    }
+    let cross_domain = contacts_data
+        .map(|c| c.domains_shared.len())
+        .unwrap_or(0);
+    if cross_domain >= 2 && cluster_members.len() + cross_domain >= 3 {
+        claims.push(("KLASTER_3".into(), format!("Klaster ≥3 domain (external-host + canonical-fanout: {} + {})", cluster_members.len(), cross_domain), 4));
+    }
+    if cluster_members.len() + cross_domain >= 10 {
+        claims.push(("KLASTER_10".into(), "≥10 domain di klaster berdasar SEO-tracks + ext-host overlap".into(), 4));
+    }
 
     // ================= claims.json verbatim (EXACT handbook schema) =================
     let claims_arr: Vec<String> = claims.iter()
@@ -314,6 +332,22 @@ Pipeline panitia membandingkan setiap klaim dengan halaman bukti di dokumen ini 
         tex.push_str("\\end{itemize}\n");
     }
     tex.push_str("\\paragraph{Peringatan metodologis.} NS pair / IP adalah sinyal lemah — tidak dijadikan dasar tunggal. Klaster berdiri karena gabungan fingerprint.\n\n");
+
+    tex.push_str("\\section*{Identitas / kanal kontak operator}\n");
+    if let Some(c) = contacts_data {
+        let lines = crate::contacts::evidence_lines(c);
+        if lines.is_empty() {
+            tex.push_str("Tidak ada kanal kontak publik yang terdeteksi.\n\n");
+        } else {
+            tex.push_str("Kanal terpampang yang menghubungkan seed ke entitas operator:\\n\\begin{itemize}\n");
+            for l in lines.iter().take(30) {
+                tex.push_str(&format!("\\item \\texttt{{{}}}\n", esc(l)));
+            }
+            tex.push_str("\\end{itemize}\\n\n");
+        }
+    } else {
+        tex.push_str("Tidak diekstrak (modul kontak belum dijalankan untuk seed ini).\n\n");
+    }
 
     tex.push_str("\\section*{Instrumen pembayaran (halaman deposit)}\n");
     tex.push_str(&format!(

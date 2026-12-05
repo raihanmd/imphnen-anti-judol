@@ -51,6 +51,8 @@ directory (build v0.4, 2026-11-26, linux x86_64). Rebuild from repo root:
 | `abuse-send [--dir DIR] [--dry]` | transmit staged .eml complaints via Resend API (env RESEND_API_KEY + RESEND_FROM); writes .receipt.txt (email-id) + sent-ledger.csv per send; email-id = interim ref until provider replies with real ticket |
 | `inbound-hook [--addr IP:PORT]` | tiny HTTP receiver for Resend **Receiving** webhook (inbound abuse-desk replies); parses ticket refs, correlates to seed by subject-line, persists to `ref_ledger` table → feeds ACT_TICKET claims automatically |
 | `pay-extract --base URL` (stdin HTML) | PAY_BANK/EWALLET/VA/QRIS-note extraction from rendered HTML; VAT prefix → provider guess; QR image candidates annotated |
+| `exposure-scan <seed> [--concurrency N]` | DEEP_* claim engine: passive GET over ~28 known-exposed paths (/.env, /.git/config, /storage/logs/laravel.log, /phpmyadmin/, backups, sourcemaps, dirlist); baseline-sentinel discards SPA soft-404s; emits item_codes + points (see ARCHITECTURE note on real-world yield) |
+| `hunt-rails <seed> [--live]` | PAY rails hunt from cached card text or live GET; persists `entries.pay_blob` for dossier integration |
 | `qris-parse <payload>` | (also accepts EMVCo string piped; decode NMID, merchant, amount, CRC validity) |
 | `qris-parse <payload>` | parse EMVCo TLV QRIS payload → NMID, merchant, city, amount, CRC-valid flag (PAY_QRIS evidence core — committee can re-verify CRC) |
 | `abuse-prep --domains D... [--team T] [--contact E] [--out-dir DIR]` | WHOIS-bootstrap (IANA→registry→registrar, raw socket 43) → discover registrar + abuse emails → render RFC-5322 `.eml` complaint per domain (PREPARED mode: review files, SMTP transmit = later increment) |

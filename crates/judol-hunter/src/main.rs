@@ -3,6 +3,7 @@ mod abuse;
 mod abuse_send;
 mod card;
 mod classify;
+mod contacts;
 mod db;
 mod dossier;
 mod inbound;
@@ -151,6 +152,11 @@ enum Cmd {
         seed: String,
         #[arg(long, default_value_t = false)]
         live: bool,
+    },
+    /// Extract contact/identity rails (WA/TG/IG/FB/phones/APK) — stdin HTML
+    ContactExtract {
+        #[arg(long)]
+        base: String,
     },
     /// Extract PAY_* rails from a fetched HTML (stdin) — deep-pay extractor
     PayExtract {
@@ -363,6 +369,16 @@ async fn main() {
             eprintln!("hunt-rails: persisted to entries.pay_blob");
         }
 
+        Cmd::ContactExtract { base } => {
+            use std::io::Read;
+            let mut html = String::new();
+            std::io::stdin().read_to_string(&mut html).expect("stdin html");
+            let host = contacts::extract(&html, &base);
+            println!("{}", serde_json::to_string_pretty(&host).unwrap_or_default());
+            eprintln!("--- contact evidence lines:");
+            for l in contacts::evidence_lines(&host) { eprintln!("{l}"); }
+        }
+
         Cmd::PayExtract { base } => {
             use std::io::Read;
             let mut html = String::new();
@@ -424,7 +440,33 @@ async fn main() {
             let ai_str = std::env::var("JUDOL_AI_USED")
                 .unwrap_or_else(|_| "deepseek/deepseek-v4.1-flash:uncensored via api.netra.sh — keyword orbit, page classification, payment-field extraction".into());
             let ai_used: Vec<&str> = vec![ai_str.as_str()];
-            match dossier::build(&dbp, &seed, &team, &contact, Path::new(&out_dir), &sid, Path::new(&evidence_dir), &tools_used, &ai_used) {
+            // contact extraction — needs RAW HTML (with <link> tags), so live-fetch
+            // from the DB cached final_url. Falls back to cached text_sample when
+            // the network is unavailable.
+            let contacts_data = {
+                let conn = db::open(&dbp);
+                let canon_seed = canon::canonical(&seed).unwrap_or_else(|| seed.clone());
+                let final_url: String = conn
+                    .query_row("SELECT final_url FROM entries WHERE canon=?1", [canon_seed.as_str()], |r| r.get(0))
+                    .unwrap_or_default();
+                let host_root = canon_seed.split('/').next().unwrap_or("").to_string();
+                let mut html = String::new();
+                if !final_url.is_empty() {
+                    if let Ok(o) = std::process::Command::new("curl")
+                        .args(["-sL","--max-time","20","-H","User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36", &final_url])
+                        .output()
+                    {
+                        html = String::from_utf8_lossy(&o.stdout).to_string();
+                    }
+                }
+                if html.is_empty() {
+                    let cached = conn.query_row("SELECT text_sample FROM entries WHERE canon=?1", [canon_seed.as_str()], |r| r.get::<_, String>(0)).unwrap_or_default();
+                    if !cached.is_empty() { Some(contacts::extract(&cached, &host_root)) } else { None }
+                } else {
+                    Some(contacts::extract(&html, &host_root))
+                }
+            };
+            match dossier::build(&dbp, &seed, &team, &contact, Path::new(&out_dir), &sid, Path::new(&evidence_dir), &tools_used, &ai_used, contacts_data.as_ref()) {
                 Ok(pdf) => eprintln!("dossier: {} built", pdf.display()),
                 Err(e) => { eprintln!("dossier error: {e}"); std::process::exit(1); }
             }
