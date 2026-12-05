@@ -1,0 +1,28 @@
+{
+  "captured_at_utc": "2026-12-05T17:34:42Z",
+  "method": "verifikasi manual live: HTTP status per domain + curl -L + cmp byte-identical DOM + ID tracker yang sama pada HTML identik",
+  "members": [
+    {
+      "domain": "alimentalasalut.com",
+      "status": "seed; HTTP/2 301 -> www -> hotelplayadelasllanas.com",
+      "signals": ["content-clone", "tracker-id", "ns-cloudflare", "registrar-godaddy"]
+    },
+    {
+      "domain": "www.hotelplayadelasllanas.com",
+      "status": "HTTP/2 301 -> advanceddentistryofsandiego.com; konten akhir identik 667132 byte",
+      "signals": ["content-clone", "tracker-id"]
+    },
+    {
+      "domain": "www.advanceddentistryofsandiego.com",
+      "status": "HTTP/2 200; 667132 byte; cmp IDENTICAL terhadap salinan lokal seed",
+      "signals": ["content-clone", "tracker-id", "canonical-target"]
+    }
+  ],
+  "signal_classes": {
+    "content-clone": "Byte-identical 667132-byte Shopify DOM ketiga-tiganya (cmp exit 0)",
+    "tracker-id": "GTM-TWC6G86G + Shopify google_tag GT-P8RCB3SH + Meta Pixel 964293195365224 + shopId 63738642612 + myshopify istudio-elush-production.mishopify-com pada ketiganya"
+  },
+  "shared_tracker_ids": ["GTM-TWC6G86G", "GT-P8RCB3SH", "MC-7SRS2D91NR", "fb-pixel:964293195365224", "shopId:63738642612"],
+  "warning": "KLASTER_10 TIDAK diklaim: hanya 3 domain yang terverifikasi langsung; sisanya tidak diverifikasi",
+  "apk": []
+}

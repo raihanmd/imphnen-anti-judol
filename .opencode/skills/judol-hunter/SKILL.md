@@ -164,3 +164,87 @@ For each high-yield seed:
   canonicalize `out_dir` to absolute before invoking pdflatex.
 - QR evidence: crop image tightly around barcode before `zbarimg`; keep both
   viewport screenshot (for visual proof) and payload txt (for forensic proof).
+
+## CONTEX.md overrides (imphnen.dev rules — priority over handbook PDF)
+
+`CONTEXT.md` di repo root memuat klarifikasi oficial yang menimpa
+handbook-pdf di beberapa hal. Yang berdampak ke tooling:
+
+1. **DEEP_* TIDAK DITERIMA** di imphnen.dev (§-removal). Pipeline kita
+   tetap punya `exposure-scan` untuk investigative-insight, tapi jangan
+   dimasukkan ke `claims.json` submission (lost-points). Klaim submission
+   = EVID/KLASTER/LINK_ALT/PAY/ADS/LEGAL/ACT_* saja.
+2. **Netra endpoint** = `https://api.netraruntime.com/v1`
+   (bukan `api.netra.sh`) — update env `JUDOL_LLM_BASE_URL`.
+3. **claims.json MAX 64KB** — jaga agar tidak bloat dengan base64; simpan
+   preview di dossier-pdf, bukan raw binary.
+4. **1 item_code = 1 klaim saja** — sebelumnya allow-duplicate (contoh
+   PAY_BANK × 2 untuk 2 bank berbeda) adalah INVALID di imphnen.dev.
+   Aggregate into single `PAY_BANK` with multi-account narrative.
+5. **`cluster_claim` max 200 domain**.
+6. **`evidence_page` int HARUS match actual PDF page number** (bounded by
+   actual PDF page-count; sanity-check with `pdf_pages()` helper).
+7. **Poin-5 (ACT_*) requires** minimal 1 klaim poin 1–4 in submission.
+8. **found_at max 24 jam sebelum submit** — set `found_at` = 6 Des 00:10+
+   band, wajib match timezone +07:00.
+
+## Evidence-density directive (user-issued)
+
+Mula-mula mindset: **quality-first per-seed, bukan spray-and-pray.**
+
+- Setiap dossier target ≥8 claims yang BUKAN filler.
+- Evidence harus **embedded dalam PDF** — bukan "tersedia on-request".
+  Kalau ada bukti yang tak dimuat, klaimnya harus disuppress.
+- **Visual evidence wajib**: minimal 2 screenshots (home + deposit) +
+  QRIS payload-cropped + DNS/WHOIS tables + payment-rails narrative.
+- Real-person identifiers (nama pemilik rekening, atas-nama e-wallet,
+  NMID-owner) adalah **primary evidence** — promotional copy secondary.
+- **QRIS > Bank-transfer > E-wallet > VA-prefix** in evidence strength:
+  VA prefix indikasi (bukan bukti langsung ke pelaku); QRIS + bank
+  transfer punya person-name yang bisa dicross-check via bank.
+- Point §7/§8 "ads"/"deep" **JANGAN ditulis kalau kosong** — tidak ada
+  palugada. Empty section lebih baik daripada defensive-narrative.
+
+## Xendit-payment-gateway escalation (special)
+
+Untuk judol yang riding on Xendit VA rails (prefix 8750/8908/3968/dll):
+- VA = indirect — bukti ke pelaku tidak langsung, tapi mengikat ke
+  submerchant ID milik Xendit.
+- Template abuse-mail tambahan untuk Xendit Trust & Safety tersedia di
+  `docs/golden_dossier_template.tex` §6b. Xendit wajib KYC-verify
+  merchant, sehingga report menambah probability-of-suspension.
+- Kalau ada QRIS-NMID dari decode (mis. `ID1026605086853`) — cantumkan
+  sebagai identitas tambahan di email-Xendit agar KYC bisa di-cross-ref.
+
+## §9 ACT_TICKET honesty (wait-for-ticket directive)
+
+- Section §7 "Laporan dan tindakan" — **jangan di-render kalau
+  `ref_ledger` kosong**. Space kosong lebih jujur daripada placeholder.
+- ACT_TICKET claim masuk `claims[]` HANYA setelah provider auto-reply
+  mencantumkan nomor tiket riil (ter-capture via `inbound-hook` atau
+  manual lookup).
+- Hand-book §13.7 melarang klaim tanpa bukti-langsung.
+
+## Screenshot quality directive
+
+Minimal screenshot-set per dossier:
+
+1. **Homepage** — viewport 1440×900, URL-bar visible, OS-clock visible
+2. **Deposit page** — full-page (post-login kalau perlu)
+3. **QRIS decoded payload** — cropped tight to barcode
+4. **Evidence-trail** (DNS/WHOIS output) — render dari `lstlisting`
+
+Screenshot harus memenuhi EVID_BASIC checklist panitia: bar URL +
+timestamp OS visible, tanpa edit-content. Zoom-in on rails details
+jika diperlukan tapi full-viewport sebagai contextual-anchor.
+
+## Golden-dossier template status
+
+`docs/golden_dossier_template.tex` adalah **canonical template** — hasil
+reverse-engineer dari `docs/template_reference.pdf` (contoh-submission
+panitia), kemudian di-overhaul oleh 3 sub-agents parallel untuk:
+(a) §3 real-DNS/WHOIS embedding (bukan placeholder)
+(b) Drop §7-ads/§8-deep jika kosong (user-directive)
+(c) §6 payment: QRIS/Bank-transfer primary, VA downgraded + Xendit annex
+
+Semua dossiers regenerasi mengikuti struktur golden-template ini.

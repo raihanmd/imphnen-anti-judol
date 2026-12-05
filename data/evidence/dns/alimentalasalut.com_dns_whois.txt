@@ -1,0 +1,12 @@
+$ dig +short A alimentalasalut.com
+104.21.82.29
+172.67.151.121
+
+$ dig +short NS alimentalasalut.com
+olivia.ns.cloudflare.com.
+yahir.ns.cloudflare.com.
+
+$ whois -h whois.verisign-grs.com alimentalasalut.com | grep -Ei "registrar|created|updated|abuse"
+   Updated Date: 2026-07-05T10:05:15Z
+   Creation Date: 2024-05-22T10:31:54Z
+   Registrar: GoDaddy.com, LLC

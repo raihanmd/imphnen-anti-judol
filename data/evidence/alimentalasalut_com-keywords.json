@@ -1,0 +1,23 @@
+{
+  "captured_at_utc": "2026-12-05T17:30:00Z",
+  "source": "DOM statis 667132 byte (data/evidence/alimentalasalut_com-raw.html)",
+  "promotional_keywords": [
+    {"kw": "slot gacor", "count_raw": 45, "note": "frekuensi frasa inti promosi"},
+    {"kw": "maxwin", "count_raw": 53},
+    {"kw": "TO kecil", "count_raw": 45},
+    {"kw": "depo 25 bonus 25", "count_raw": 6},
+    {"kw": "RTP", "count_raw": 18}
+  ],
+  "gambling_elements": {
+    "judul_h1": "GBK99: Link Slot Deposit 1000 Via Dana Tanpa Potongan Server Jepang Super Gacor",
+    "title_tag": "GBK99: Link Daftar Slot Gacor Pay4D Terbaru 2026 & Bonus New Member 100% Di Awal TO Kecil Gampang Maxwin",
+    "rtp_tabel": "tidak ada tabel RTP numerik; klaim tekstual 'Pola RTP Terakurat Winrate 99.9%', 'RTP Tinggi'",
+    "deposit_wd": "deposit: 25 kemunculan; withdraw: 6 kemunculan; 'Minimal Depo 1K', 'slot deposit 1000 rupiah'",
+    "pasaran_togel": "tidak ditemukan pasaran togel (0 kemunculan 'togel'/'pasaran')",
+    "minimal_transaksi": "Minimal Depo 1K (depo 1000 rupiah); harga produk-affiliate ditampilkan SGD (selubung Shopify)",
+    "jam_operasional": "'24 Jam' (layanan/login/transaksi 24 jam)",
+    "bonus": "Bonus New Member 100%, garansi kekalahan 100%, welcome bonus 100%"
+  },
+  "providers": ["Pay4D"],
+  "bahasa_selubung": "Storefront Shopify berbahasa Inggris bertema gadget/iPad (istudiosg clone) dengan injeksi konten slot gacor berbahasa Indonesia pada H1/H2/body + FAQ + testimoni"
+}

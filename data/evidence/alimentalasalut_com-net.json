@@ -1,0 +1,47 @@
+{
+  "captured_at_utc": "2026-12-05T17:32:26Z",
+  "commands": [
+    {
+      "cmd": "curl -sSI https://alimentalasalut.com/",
+      "output": "HTTP/2 301\ndate: Sat, 05 Dec 2026 17:32:26 GMT\ncontent-type: text/html; charset=UTF-8\nlocation: https://www.alimentalasalut.com/\nserver: cloudflare\ncf-ray: a654ca4a6a43ff82-SIN"
+    },
+    {
+      "cmd": "curl -sSI https://www.alimentalasalut.com/",
+      "output": "HTTP/2 301\ndate: Sat, 05 Dec 2026 17:32:31 GMT\ncontent-type: text/html\nlocation: https://www.hotelplayadelasllanas.com/\nserver: cloudflare\nstrict-transport-security: max-age=31536000\ncf-cache-status: DYNAMIC\ncf-ray: a654ca688a367148-SIN"
+    },
+    {
+      "cmd": "curl -sS -L -o dom.html https://www.hotelplayadelasllanas.com/  (-w)",
+      "output": "final:https://www.advanceddentistryofsandiego.com/ code:200 size:667132"
+    },
+    {
+      "cmd": "curl -sS -o dom2.html https://www.advanceddentistryofsandiego.com/  (-w)",
+      "output": "code:200 size:667132"
+    },
+    {
+      "cmd": "cmp data/evidence/alimentalasalut_com-raw.html dom.html && cmp data/evidence/alimentalasalut_com-raw.html dom2.html",
+      "output": "IDENTICAL (kedua varian serving byte-identical 667132-byte HTML yang sama dengan salinan lokal)"
+    },
+    {
+      "cmd": "dig +short A alimentalasalut.com",
+      "output": "104.21.82.29\n172.67.151.121"
+    },
+    {
+      "cmd": "dig +short NS alimentalasalut.com",
+      "output": "olivia.ns.cloudflare.com.\nyahir.ns.cloudflare.com."
+    },
+    {
+      "cmd": "whois alimentalasalut.com | grep -Ei 'registrar|created|updated'",
+      "output": "Registrar: GoDaddy.com, LLC\nUpdated Date: 2026-07-05T10:05:15Z\nCreation Date: 2024-05-22T10:31:54Z\nRegistry Expiry Date: 2027-05-22T10:31:54Z\nRegistrar Abuse Contact Email: abuse@godaddy.com"
+    }
+  ],
+  "tls": {
+    "san": ["alimentalasalut.com", "*.alimentalasalut.com"],
+    "issuer": "Google Trust Services WE1"
+  },
+  "ip_asn_table": [
+    {"ip": "104.21.82.29", "asn": "AS13335", "org": "Cloudflare, Inc.", "country": "US"},
+    {"ip": "172.67.151.121", "asn": "AS13335", "org": "Cloudflare, Inc.", "country": "US"}
+  ],
+  "origin_note": "Origin berada di belakang Cloudflare proxy (tidak ada origin-leak pada probe ini); bahasa platform: Shopify storefront.",
+  "urlscan_permalink": "belum tersedia pada saat submit (probing manual curl/dig/openssl); permalink akan menyusul di fase audit jika diminta"
+}
