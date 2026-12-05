@@ -99,7 +99,7 @@ enum Cmd {
     AbusePrep {
         #[arg(long, num_args = 1..)]
         domains: Vec<String>,
-        #[arg(long, default_value = "TeamUnnamed")]
+        #[arg(long, default_value = "JASKDHOIASJDNKSMCNAC")]
         team: String,
         #[arg(long, default_value = "contact@example.org")]
         contact: String,
@@ -123,7 +123,7 @@ enum Cmd {
     /// Build dossier PDF (LaTeX) for one seed
     Dossier {
         seed: String,
-        #[arg(long, default_value = "TeamUnnamed")]
+        #[arg(long, default_value = "JASKDHOIASJDNKSMCNAC")]
         team: String,
         #[arg(long, default_value = "contact@example.org")]
         contact: String,

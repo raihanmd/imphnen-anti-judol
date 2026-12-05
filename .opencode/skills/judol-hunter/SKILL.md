@@ -15,6 +15,14 @@ entry in the final results bank must pass probe + classification — externally
 sourced domains never enter the final bank directly, because the contest
 deliverable is evidence of our own hunting (jury-assessed).
 
+## TEAM (fixed identity — do not invent)
+
+`JASKDHOIASJDNKSMCNAC`
+
+Use this exact team name for `abuse-prep --team`, `dossier --team`, claims.json
+`"team"` field, and abuse-mail correspondent lines. It is the registered
+hackathon identity; re-typing variants breaks ledger correlation.
+
 ## ENV
 
 - `JUDOL_DB` — SQLite path, default `./data/hunter.db`
@@ -102,6 +110,22 @@ high-authority host.
 
 Record every candidate with its `source` (dork query / referring page) in
 `data/candidates/YYYY-MM-DD-*.txt`. Source trails feed the jury report.
+
+### 2b. Apex-only discipline (subdomain anti-farming)
+
+Handbook §9.1-12 + FAQ 13.6: submitting multiple subdomains of one operator
+is [KOREKSI] (farming) — only the FIRST seed earns full points; other
+subdomains earn only confirmation credit. Therefore:
+
+- Seeds entering `probe` must be **eTLD+1 apex domains** (e.g.
+  `slot123.xyz`, and `slot123.co.id`-style second-level aware for .id).
+- The dedupe step collapses subdomain variants; if an apex and its
+  subdomain both survive, the APEX one wins (prefer apex in exports).
+- Cluster member lists inside dossiers MAY contain subdomains (they are
+  evidence-of-operation, not separate submissions) — quoting panitia:
+  *"Subdomain sudah dikelompokkan ke domain terdaftar, tidak dihitung
+  berkali-kali."*
+- `data/seed_candidates_apex.json` is the pre-curated apex-only pool.
 
 ### 3. Probe & classify
 
