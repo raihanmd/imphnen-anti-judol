@@ -27,7 +27,7 @@ domain judi online Indonesia via agen AI. **Deployment aktif di VPS di
 Lihat `.opencode/skills/judol-hunter/SKILL.md` untuk protocol lengkap. Ringkas:
 1. VPS = **night-runner** — SearXNG orbit → probe → classify → verify →
    enrich (hunt-rails, exposure-scan, contact-extract pada HTML tersimpan) →
-   push digest ke Discord (via `scripts/discord_push.sh`).
+   push digest ke Discord (via Hermes Discord built-in send (main channel)).
 2. Workstation = **forensics operator** — browser-flow (register/login/
    deposit) untuk PAY/QRIS evidence, lalu `dossier` PDF + claims.json.
 

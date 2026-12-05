@@ -39,8 +39,7 @@ Use for claims.json `"team"`, dossier cover, abuse-mail correspondence.
   OpenAI-compatible verifier (Netra in prod; any compat works for dev)
 - `SEARXNG_URL` — SearXNG instance for dork hunting
 - `RESEND_API_KEY` / `RESEND_FROM` — abuse-report email transport
-- `DISCORD_WEBHOOK_URL` — (VPS night-runner) where findings are posted
-
+- `
 ## Binary `judol-hunter`
 
 Reference build: `reference/bin/judol-hunter` (linux x86_64). Rebuild:
