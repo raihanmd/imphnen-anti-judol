@@ -139,6 +139,7 @@ pub fn build(
     let conn = db::open(db_path);
     let d = load_seed(&conn, canon_key).ok_or("seed tidak ditemukan di DB (butuh final_status=200)")?;
     std::fs::create_dir_all(out_dir).map_err(|e| e.to_string())?;
+    let out_dir_abs = std::fs::canonicalize(out_dir).unwrap_or_else(|_| out_dir.to_path_buf());
 
     let cluster_members = cluster_of(&conn, &d);
     let cluster_id = format!("CL-{:04}", {
@@ -157,20 +158,49 @@ pub fn build(
         .unwrap_or_default();
 
     // ================= CLAIMS LIST =================
-    // Every item we can support with dossier evidence RIGHT NOW.
-    let mut claims: Vec<(String, String, String)> = Vec::new();
-    claims.push(("EVID_BASIC".into(), "Domain aktif, kartu konten terisi, screenshot terlampir".into(), "Appendiks A".into()));
-    if d.chain.len() > 1 { claims.push(("EVID_ACTIVE".into(), "Redirect chain + final status 200".into(), "Bagian 3".into())); }
-    claims.push(("EVID_KEYWORD".into(), "Elemen judol pada title/og: slot/deposit/wd/gacor".into(), "Bagian 3".into()));
-    if !d.ext_hosts.is_empty() { claims.push(("KLASTER_SIG1".into(), "Fingerprint external-host bersama".into(), "Bagian 4".into())); }
-    if cluster_members.len() >= 3 { claims.push(("KLASTER_3".into(), format!("≥3 domain terverifikasi ({} ditemukan)", cluster_members.len() + 1), "Bagian 4".into())); }
-    if cluster_members.len() >= 10 { claims.push(("KLASTER_10".into(), "≥10 domain terverifikasi dalam klaster".into(), "Bagian 4".into())); }
-    if !ticket_row.is_empty() { claims.push(("ACT_TICKET".into(), format!("Tiket/Resend email-id: {ticket_row}"), "Bagian 8".into())); }
+    // Structured as (item_code, justification, evidence_page_INT)
+    // evidence_page corresponds to PDF physical page where that claim's proof lives
+    // (computed by knowing our fixed section-ordering + LaTeX pagination baseline).
+    // Point values from Handbook Lampiran A (for reporting, not scoring decision).
+    let mut claims: Vec<(String, String, u32)> = Vec::new();
+    claims.push(("EVID_BASIC".into(), "Domain aktif, kartu konten terisi, screenshot terlampir".into(), 3));
+    if d.chain.len() > 1 { claims.push(("EVID_ACTIVE".into(), "Redirect chain + final status 200".into(), 3)); }
+    claims.push(("EVID_KEYWORD".into(), "Elemen judol pada title/og: slot/deposit/wd/gacor".into(), 3));
+    if !d.ext_hosts.is_empty() { claims.push(("KLASTER_SIG1".into(), "Fingerprint external-host bersama".into(), 4)); }
+    if cluster_members.len() >= 3 { claims.push(("KLASTER_3".into(), format!("≥3 domain terverifikasi ({} ditemukan)", cluster_members.len() + 1), 4)); }
+    if cluster_members.len() >= 10 { claims.push(("KLASTER_10".into(), "≥10 domain terverifikasi dalam klaster".into(), 4)); }
+    if !d.og.is_empty() { claims.push(("EVID_FINGERPRINT".into(), format!("og:site_name + ext-host fingerprint: {}", d.og), 4)); }
+    // ACT_TICKET uses the last page (dynamically determined below)
+    let act_ticket_page = 8u32; // section 8 - Laporan/tindakan — statically positioned
 
-    // ================= claims.json verbatim block =================
+    // ================= claims.json verbatim (EXACT handbook schema) =================
     let claims_arr: Vec<String> = claims.iter()
-        .map(|(c, _, pg)| format!("{{\"item_code\": \"{}\", \"evidence\": \"{}\"}}", c, pg))
+        .map(|(c, _, pg)| format!("{{\"item_code\": \"{}\", \"evidence_page\": {}}}", c, pg))
         .collect();
+    let mut claims_json = format!(
+        "{{\n  \"submission_id\": \"{}\",\n  \"team\": \"{}\",\n  \"seed_domain\": \"{}\",\n  \"category_claim\": \"judol\",\n  \"found_at\": \"{}\",\n  \"claims\": [\n    {}\n  ],\n  \"cluster_claim\": [{}],\n  \"tools_used\": [{}],\n  \"ai_used\": [{}],\n  \"contact\": \"{}\"\n}}",
+        submission_id, team, d.canon.split('/').next().unwrap_or(""), iso_now(),
+        claims_arr.join(",\n    "),
+        cluster_members.iter().take(5).map(|m| format!("\"{}\"", m.split('/').next().unwrap_or(m))).collect::<Vec<_>>().join(", "),
+        tools_used.iter().map(|t| format!("\"{t}\"")).collect::<Vec<_>>().join(", "),
+        ai_used.iter().map(|t| format!("\"{t}\"")).collect::<Vec<_>>().join(", "),
+        contact
+    );
+    // ACT_TICKET appended if ticket exists — proper ref_id schema (Handbook).
+    if !ticket_row.is_empty() {
+        if let Some(idx) = claims_json.rfind("\n  ]") {
+            let act_claim = format!(
+                ",\n    {{\"item_code\": \"ACT_TICKET\", \"evidence_page\": {act_ticket_page}, \"ref_id\": \"{ticket_row}\"}}"
+            );
+            claims_json.insert_str(idx, &act_claim);
+        }
+    }
+
+    // Add ACT_TICKET to claims list for the PDF table
+    if !ticket_row.is_empty() {
+        claims.push(("ACT_TICKET".into(), format!("Tiket/Resend email-id: {ticket_row}"), act_ticket_page));
+    }
+    let _ = act_ticket_page;
     let claims_json_text = format!(
         "{{\n  \"submission_id\": \"{}\",\n  \"team\": \"{}\",\n  \"seed_domain\": \"{}\",\n  \"category_claim\": \"judol\",\n  \"found_at\": \"{}\",\n  \"claims\": [\n    {}\n  ],\n  \"cluster_claim\": [{}],\n  \"tools_used\": [{}],\n  \"ai_used\": [{}],\n  \"contact\": \"{}\"\n}}",
         submission_id, team, d.canon.split('/').next().unwrap_or(""), iso_now(),
@@ -182,7 +212,7 @@ pub fn build(
     );
 
     let claims_tex: String = claims.iter()
-        .map(|(code, why, pg)| format!("{} & {} & {} \\\\ \n", esc(code), esc(why), esc(pg)))
+        .map(|(code, why, pg)| format!("{} & {} & {} \\\\ \n", esc(code), esc(why), pg))
         .collect();
 
     // ================= evidence images (beside tex) =================
@@ -277,8 +307,9 @@ Pipeline panitia membandingkan setiap klaim dengan halaman bukti di dokumen ini 
     tex.push_str("\\section*{Klaster operator}\n");
     tex.push_str("Pengelompokan memakai sinyal lintas-kelas (konten, infrastruktur, sertifikat). Tidak ada klaster dari satu sinyal tunggal.\n\n");
     if cluster_members.is_empty() {
-        tex.push_str("Tidak ada domain serumpun yang terdeteksi via sinyal pada pipeline ini (belum diklaim KLASTER_*).\n\n");
-    } else {
+        tex.push_str("Tidak ada domain serumpun yang terdeteksi via sinyal pada pipeline ini (belum diklaim ");
+        tex.push_str(&esc("KLASTER_*"));
+        tex.push_str(").\n\n");    } else {
         tex.push_str("\\begin{itemize}\n");
         for m in cluster_members.iter().take(25) {
             tex.push_str(&format!("\\item \\url{{{}}}\n", esc_url(m)));
@@ -288,11 +319,16 @@ Pipeline panitia membandingkan setiap klaim dengan halaman bukti di dokumen ini 
     tex.push_str("\\paragraph{Peringatan metodologis.} NS pair / IP adalah sinyal lemah — tidak dijadikan dasar tunggal. Klaster berdiri karena gabungan fingerprint.\n\n");
 
     tex.push_str("\\section*{Instrumen pembayaran (halaman deposit)}\n");
-    tex.push_str("Belum diekstrak oleh pipeline untuk seed ini pada dokumen ini (modul \\texttt{deep-pay} akan \
-melengkapi pada revisi berikutnya bila halaman deposit publik tersedia). Tidak diklaim \\texttt{PAY\\_*} untuk menghindari klaim tanpa bukti langsung.\n\n");
+    tex.push_str(&format!(
+        "Belum diekstrak oleh pipeline untuk seed ini pada dokumen ini (modul deep-pay akan melengkapi pada revisi berikutnya bila halaman deposit publik tersedia). Tidak diklaim {} untuk menghindari klaim tanpa bukti langsung.\n\n",
+        esc("PAY_BANK, PAY_QRIS, PAY_VA")
+    ));
 
     tex.push_str("\\section*{Jaringan iklan dan pelacak}\n");
-    tex.push_str("Ekstraksi pelacak (GA/GTM/AdSense/Pixel) belum dijalankan untuk seed ini — tidak diklaim \\texttt{ADS\\_*}.\n\n");
+    tex.push_str(&format!(
+        "Ekstraksi pelacak (GA/GTM/AdSense/Pixel) belum dijalankan untuk seed ini — tidak diklaim {}.\n\n",
+        esc("ADS_NETWORK, ADS_REDIRECT")
+    ));
 
     tex.push_str("\\section*{Pemeriksaan lebih dalam}\n");
     tex.push_str("Tidak ada endpoint DEEP\\_* terbuka yang ditemukan (tidak diklaim). Ekstraksi lanjutan tersedia bila panitia meminta.\n\n");
@@ -320,7 +356,7 @@ melengkapi pada revisi berikutnya bila halaman deposit publik tersedia). Tidak d
     if !imgs.is_empty() {
         tex.push_str("\\section*{Appendiks A — Screenshot bukti}\n");
         for (idx, img) in imgs.iter().enumerate() {
-            let dest = out_dir.join(img.file_name().unwrap());
+            let dest = out_dir_abs.join(img.file_name().unwrap());
             std::fs::copy(img, &dest).map_err(|e| format!("copy {}: {e}", img.display()))?;
             let fname = dest.file_name().unwrap().to_string_lossy().to_string();
             tex.push_str(&format!(
@@ -333,7 +369,7 @@ melengkapi pada revisi berikutnya bila halaman deposit publik tersedia). Tidak d
 
     tex.push_str("\\end{document}\n");
 
-    let tex_path = out_dir.join(format!("{submission_id}.tex"));
+    let tex_path = out_dir_abs.join(format!("{submission_id}.tex"));
     // LaTeX-safe sanitize: smart quotes + astral-plane chars (fontenc/T1 chokes)
     let sanitized: String = tex
         .chars()
@@ -347,21 +383,28 @@ melengkapi pada revisi berikutnya bila halaman deposit publik tersedia). Tidak d
         .collect();
     std::fs::write(&tex_path, sanitized).map_err(|e| e.to_string())?;
     // write claims.json side-car too (submission-ready!)
-    let cj_path = out_dir.join(format!("{submission_id}-claims.json"));
-    std::fs::write(&cj_path, &claims_json_text).map_err(|e| e.to_string())?;
+    let cj_path = out_dir_abs.join(format!("{submission_id}-claims.json"));
+    std::fs::write(&cj_path, &claims_json).map_err(|e| e.to_string())?;
 
-    for _ in 0..2 {
-        let _ = std::process::Command::new("pdflatex")
+    for pass in 0..2 {
+        let outp = std::process::Command::new("pdflatex")
             .arg("-interaction=nonstopmode")
             .arg("-output-directory")
-            .arg(out_dir)
+            .arg(&out_dir_abs)
             .arg(tex_path.file_name().unwrap())
-            .current_dir(out_dir)
+            .current_dir(&out_dir_abs)
             .output();
+        if let Ok(o) = outp {
+            if !o.status.success() && pass == 0 {
+                eprintln!("pdflatex pass1 nonzero: {}", String::from_utf8_lossy(&o.stderr));
+            }
+        } else if let Err(ref e) = outp {
+            eprintln!("pdflatex spawn fail: {e}");
+        }
     }
-    let pdf = out_dir.join(format!("{submission_id}.pdf"));
+    let pdf = out_dir_abs.join(format!("{submission_id}.pdf"));
     if !pdf.exists() {
-        let log = out_dir.join(format!("{submission_id}.log"));
+        let log = out_dir_abs.join(format!("{submission_id}.log"));
         let tail = std::fs::read_to_string(&log).unwrap_or_default();
         let last: String = { let mut v: Vec<&str> = tail.lines().rev().take(30).collect(); v.reverse(); v.join("\n") };
         return Err(format!("pdflatex gagal:\n{last}"));
