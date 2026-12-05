@@ -92,7 +92,7 @@ def main(seed, shot=True):
             "rtp_mentions": plain.lower().count("rtp"),
             "legal_present": any(k in plain.lower() for k in ["lisensi", "license", "18+", "syarat dan ketentuan", "terms"]),
         },
-    body_bytes: len(body),
+        "body_bytes": len(body),
     }
     kw["legal_found"] = bool(kw["gambling_elements"].pop("legal_present", False))
     (EV / f"{stem}-keywords.json").write_text(json.dumps(kw, indent=1, ensure_ascii=False))
@@ -184,6 +184,13 @@ def main(seed, shot=True):
     (EV / f"{stem}-cluster.json").write_text(json.dumps(clu, indent=1, ensure_ascii=False))
 
     print(f"{seed}: html={len(body)}B hosts={len(hosts)} kw={len(kws)} -> {EV}/{stem}-*")
+
+    # 7. payment rails -> {stem}-pay.json (consumed by dossier PAY_* gates)
+    rails = subprocess.run(["./crates/judol-hunter/target/release/judol-hunter", "hunt-rails", seed, "--live"],
+                           capture_output=True, text=True).stdout
+    if rails.strip().startswith("{"):
+        (EV / f"{stem}-pay.json").write_text(rails)
+        print(f"  pay.json: {len(rails)}B")
 
 
 if __name__ == "__main__":

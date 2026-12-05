@@ -1,0 +1,45 @@
+{
+ "captured_at_utc": "2026-12-05T23:10:56Z",
+ "commands": [
+  {
+   "cmd": "curl -sSIL -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWeb...' https://macau97.org/",
+   "output": "HTTP/2 200 \ndate: Sat, 05 Dec 2026 23:10:47 GMT\ncontent-type: text/html\nlast-modified: Fri, 20 Nov 2026 13:37:00 GMT\nnel: {\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}\nreport-to: {\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=x6Z%2BGYUX8nXggOerqUU%2Bdrh9FqJGj9JIvu81%2B7%2Bil9oyHVMyvWWZ7Idc8FjdqKJVd0DJJ7IBAcE3TZXM8gAawr2xePlL%2FrKBj%2BuP2m%2FqAsfPzTUmNENmVIu4HcpLNfxJSkQNf6KUFb9ldw%3D%3D\"}]}\nvary: Accept-Encoding\nserver: cloudflare\nx-turbo-charged-by: LiteSpeed\ncf-cache-status: DYNAMIC\ncf-ray: a656b9e839c4344a-SIN\nalt-svc: h3=\":443\"; ma=86400"
+  },
+  {
+   "cmd": "curl -sSL -o /dev/null -w ... https://macau97.org/",
+   "output": "final=https://macau97.org/ code=200 size=566631 hops=0"
+  },
+  {
+   "cmd": "dig +short A macau97.org",
+   "output": ""
+  },
+  {
+   "cmd": "dig +short NS macau97.org",
+   "output": "priscilla.ns.cloudflare.com.\nrodrigo.ns.cloudflare.com."
+  },
+  {
+   "cmd": "whois macau97.org | grep -Ei 'registrar|created|expiry'",
+   "output": "Registrar WHOIS Server: whois.namecheap.com\nRegistrar URL: http://www.namecheap.com\nUpdated Date: 2026-11-20T02:20:42Z\nCreation Date: 2026-11-13T06:46:58Z\nRegistry Expiry Date: 2027-11-13T06:46:58Z\nRegistrar: NameCheap, Inc."
+  },
+  {
+   "cmd": "openssl s_client -connect macau97.org:443 -servername macau97.org | openssl x509 -text",
+   "output": "DNS:*.macau97.org, DNS:macau97.org\nissuer=C=US, O=Let's Encrypt, CN=YE1"
+  }
+ ],
+ "tls": {
+  "san": [
+   "*.macau97.org",
+   "macau97.org"
+  ],
+  "issuer": "C=US, O=Let's Encrypt, CN=YE1"
+ },
+ "ip_asn_table": [
+  {
+   "ip": "",
+   "asn": "",
+   "org": "",
+   "country": ""
+  }
+ ],
+ "origin_note": "CONNECTED(00000003)"
+}

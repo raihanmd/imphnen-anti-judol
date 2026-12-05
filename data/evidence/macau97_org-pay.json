@@ -1,0 +1,20 @@
+{
+  "banks": [],
+  "ewallets": [],
+  "va_prefixes": [
+    {
+      "prefix": "8750",
+      "guess_provider": "Xendit-class VA family",
+      "number": "00000000004"
+    },
+    {
+      "prefix": "3968",
+      "guess_provider": "Midtrans VA",
+      "number": "25396825395"
+    }
+  ],
+  "qris_lines": [],
+  "qris_raw": [],
+  "deposit_urls": [],
+  "notes": []
+}

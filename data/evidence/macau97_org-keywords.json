@@ -1,0 +1,39 @@
+{
+ "captured_at_utc": "2026-12-05T23:10:56Z",
+ "source": "DOM live 555874 byte (data/evidence/macau97_org-raw.html)",
+ "promotional_keywords": [
+  {
+   "kw": "togel",
+   "count_raw": 21
+  },
+  {
+   "kw": "deposit",
+   "count_raw": 3
+  },
+  {
+   "kw": "withdraw",
+   "count_raw": 2
+  },
+  {
+   "kw": "jackpot",
+   "count_raw": 1
+  },
+  {
+   "kw": "bonus new member",
+   "count_raw": 1
+  },
+  {
+   "kw": "minimal deposit",
+   "count_raw": 1
+  }
+ ],
+ "gambling_elements": {
+  "title_tag": "Toto Macau 2026: Live Draw Macau | Keluaran Macau Hari Ini | Data Macau | Live Togel Macau Pools Terpercaya",
+  "judul_h1": "Toto Macau 2026: Live Draw Macau | Keluaran Macau Hari Ini | Data Macau | Live Togel Macau Pools Terpercaya",
+  "deposit_wd": "deposit: 3 hit; withdraw/wd: 2 hit; bonus: 6 hit",
+  "pasaran": "harian, macau, singapore, toto macau",
+  "rtp_mentions": 0
+ },
+ "body_bytes": 555874,
+ "legal_found": true
+}

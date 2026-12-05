@@ -1,0 +1,92 @@
+{
+ "captured_at_utc": "2026-12-05T23:11:15Z",
+ "method": "Parsing <link rel=canonical|amphtml|alternate> dari DOM seed, verifikasi live HTTP per host, ekstraksi tracker-ID + hash favicon sebagai kelas sinyal independen",
+ "members": [
+  {
+   "domain": "link-vip.totomacau-jaminmenang.online",
+   "status": "code=200 final=https://link-vip.totomacau-jaminmenang.online/ size=80822",
+   "signals": [
+    "alternate-link"
+   ],
+   "tracker_ids": {}
+  },
+  {
+   "domain": "macau97.org",
+   "status": "code=200 final=https://macau97.org/ size=566631",
+   "signals": [
+    "canonical-link"
+   ],
+   "tracker_ids": {
+    "ga": [
+     "G-17898016",
+     "G-17898017",
+     "G-17898018"
+    ]
+   }
+  },
+  {
+   "domain": "toto-bang.com",
+   "status": "HTTP 200 (verified live); title: Live Draw Macau ::Toto Macau 4D | Data Macau | Keluaran Macau Hari Ini",
+   "signals": [
+    "tracker-id-match"
+   ],
+   "tracker_ids": {
+    "ga": [
+     "G-17898016",
+     "G-17898017",
+     "G-17898018"
+    ]
+   }
+  },
+  {
+   "domain": "macau-casinobet.com",
+   "status": "HTTP 200 (verified live); title: Live Draw Macau :Result Macau || Toto Macau 4D || Data Macau 2026 || L",
+   "signals": [
+    "tracker-id-match"
+   ],
+   "tracker_ids": {
+    "ga": [
+     "G-17898016",
+     "G-17898017",
+     "G-17898018"
+    ]
+   }
+  },
+  {
+   "domain": "idnmacau.net",
+   "status": "HTTP 200 (verified live); title: Toto Macau 2026 ::Live Draw Macau Data Macau 4D Pengeluaran Macau Hari",
+   "signals": [
+    "tracker-id-match"
+   ],
+   "tracker_ids": {
+    "ga": [
+     "G-17898016",
+     "G-17898017",
+     "G-17898018"
+    ]
+   }
+  },
+  {
+   "domain": "toto-day.com",
+   "status": "HTTP 200 (verified live); title: Live Draw Macau:: Data Macau 4D Pengeluaran Macau Hari Ini Toto Macau ",
+   "signals": [
+    "tracker-id-match"
+   ],
+   "tracker_ids": {
+    "ga": [
+     "G-17898016",
+     "G-17898017",
+     "G-17898018"
+    ]
+   }
+  }
+ ],
+ "signal_classes": {
+  "alternate-link": "Hubungan deklaratif antar-domain judol (canonical/amphtml/alternate) yang ditulis operator sendiri di DOM",
+  "shared-favicon-sha1": "Favicon byte-identik (sha1:791a03b0265e) pada >=2 domain"
+ },
+ "san": [
+  "*.macau97.org",
+  "macau97.org"
+ ]
+}

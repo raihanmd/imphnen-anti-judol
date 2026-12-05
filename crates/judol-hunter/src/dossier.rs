@@ -17,6 +17,18 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+/// Copy image beside the .tex and embed it with caption (fails soft: skip if missing).
+fn tex_embed(tex: &mut String, out_dir: &Path, img: &Path, caption: &str) {
+    let Some(fname_os) = img.file_name() else { return };
+    let dest = out_dir.join(fname_os);
+    if std::fs::copy(img, &dest).is_err() { return; }
+    let fname = dest.file_name().unwrap_or_default().to_string_lossy().to_string();
+    tex.push_str(&format!(
+        "\\begin{{center}}\\includegraphics[width=0.88\\linewidth]{{\\detokenize{{{}}}}}\\\\[2pt]\\footnotesize {}\\end{{center}}\n\n",
+        fname, esc(caption)
+    ));
+}
+
 const PREAMBLE: &str = r#"\documentclass[11pt,a4paper]{article}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -617,6 +629,17 @@ pub fn build_with_pdf_dir(
 
     // ============ evidence images (beside tex) ============
     let mut imgs: Vec<PathBuf> = evidence_pngs.clone();
+    let find_img = |keys: &[&str]| -> Option<PathBuf> {
+        imgs.iter()
+            .find(|p| {
+                let f = p.file_name().unwrap_or_default().to_string_lossy().to_lowercase();
+                keys.iter().any(|k| f.contains(k))
+            })
+            .cloned()
+    };
+    let home_img = find_img(&["home"]);
+    let deposit_img = find_img(&["deposit"]).or_else(|| home_img.clone());
+    let mirror_img = find_img(&["mirror", "canonical", "amp"]).or_else(|| home_img.clone());
 
     // ============ TEX BUILD (stage 1: sentinel markers for pages) ============
     let mut tex = String::from(PREAMBLE);
@@ -712,6 +735,10 @@ pub fn build_with_pdf_dir(
 
     // ---------- Bukti situs aktif ----------
     tex.push_str("% %%PG_BUKTI%%\n\\section*{Bukti situs aktif saat diperiksa}\n");
+    tex.push_str("\\textbf{Item didukung:} EVID\\_BASIC, EVID\\_ACTIVE.\\n\\n");
+    if let Some(img) = home_img.as_ref() {
+        tex_embed(&mut tex, &out_dir_abs, img, &format!("Screenshot halaman aktif — {} (URL dan waktu terlihat)", d.canon));
+    }
     if let Some(n) = &net {
         // verbatim command log
         tex.push_str("\\begin{lstlisting}\n");
@@ -751,6 +778,10 @@ pub fn build_with_pdf_dir(
 
     // ---------- Elemen judi ----------
     tex.push_str("% %%PG_ELEMEN%%\n\\section*{Elemen judi daring yang terverifikasi}\n\\begin{itemize}\n");
+    tex.push_str("\\textbf{Item didukung:} EVID\\_KEYWORD, EVID\\_FINGERPRINT.\\n\\n");
+    if let Some(img) = home_img.as_ref() {
+        tex_embed(&mut tex, &out_dir_abs, img, "Screenshot elemen judol pada halaman utama (kata kunci, deposit/WD, pasaran)");
+    }
     tex.push_str(&format!("\\item Title: \\emph{{{}}}\n", esc(&d.title)));
     if !d.og.is_empty() {
         tex.push_str(&format!("\\item og:site\\_name: \\emph{{{}}}\n", esc(&d.og)));
@@ -782,6 +813,10 @@ pub fn build_with_pdf_dir(
     }).unwrap_or(false);
     if !cluster_display.is_empty() || net_cluster_lines {
         tex.push_str("% %%PG_KLASTER%%\n\\section*{Klaster operator}\n");
+        tex.push_str("\\textbf{Item didukung:} KLASTER\\_SIG1, KLASTER\\_3, LINK\\_ALT.\\n\\n");
+        if let Some(img) = mirror_img.as_ref() {
+            tex_embed(&mut tex, &out_dir_abs, img, "Screenshot halaman/tautan alternatif yang menjadi dasar klaster");
+        }
         if !cluster_display.is_empty() {
             tex.push_str("Pengelompokan memakai sinyal lintas-kelas independen (fingerprint konten/infrastruktur, ID tracker, canonical chain). Tidak ada klaster yang berdiri di atas satu sinyal tunggal.\n\n");
             tex.push_str("\\begin{longtable}{p{4.6cm}p{4.6cm}p{3.6cm}}\n\\toprule\n\\textbf{Domain} & \\textbf{Sinyal} & \\textbf{Kelas} \\\\ \\midrule\n");
@@ -848,6 +883,10 @@ pub fn build_with_pdf_dir(
     let pay_has_notes = pay_ev.map(|pe| !pe.va_prefixes.is_empty() || !pe.notes.is_empty()).unwrap_or(false);
     if !pay_rows.is_empty() || qris_parsed.is_some() || pay_has_notes {
         tex.push_str("% %%PG_PAY%%\n\\section*{Instrumen pembayaran (halaman deposit)}\n");
+        tex.push_str("\\textbf{Item didukung:} PAY\\_BANK, PAY\\_EWALLET, PAY\\_VA, PAY\\_QRIS.\\n\\n");
+        if let Some(img) = deposit_img.as_ref() {
+            tex_embed(&mut tex, &out_dir_abs, img, "Screenshot halaman deposit (rekening/e-wallet/QRIS terpampang)");
+        }
         tex.push_str("Instrumen terpampang terbuka tanpa login pada halaman yang dianalisis.\n\n");
         tex.push_str("\\begin{longtable}{p{3.2cm}p{9.4cm}}\n\\toprule\n\\textbf{Metode} & \\textbf{Detail terpampang} \\\\ \\midrule\n");
         for (code, why) in &pay_rows {
