@@ -1,18 +1,18 @@
 {
-  "submission_id": "SUB-1796493020",
+  "submission_id": "SUB-1796493112",
   "team": "JASKDHOIASJDNKSMCNAC",
   "seed_domain": "alimentalasalut.com",
   "category_claim": "judol",
-  "found_at": "2026-12-05T17:50:00+07:00",
+  "found_at": "2026-12-05T17:51:00+07:00",
   "claims": [
-    {"item_code": "EVID_BASIC", "evidence_page": 5},
+    {"item_code": "EVID_BASIC", "evidence_page": 7},
     {"item_code": "EVID_ACTIVE", "evidence_page": 2},
-    {"item_code": "EVID_KEYWORD", "evidence_page": 2},
+    {"item_code": "EVID_KEYWORD", "evidence_page": 3},
     {"item_code": "EVID_FINGERPRINT", "evidence_page": 2},
-    {"item_code": "KLASTER_SIG2", "evidence_page": 2},
-    {"item_code": "KLASTER_3", "evidence_page": 2},
-    {"item_code": "LINK_ALT", "evidence_page": 3},
-    {"item_code": "PAY_VA", "evidence_page": 3}
+    {"item_code": "KLASTER_SIG2", "evidence_page": 4},
+    {"item_code": "KLASTER_3", "evidence_page": 4},
+    {"item_code": "LINK_ALT", "evidence_page": 5},
+    {"item_code": "PAY_VA", "evidence_page": 5}
   ],
   "cluster_claim": ["hotelplayadelasllanas.com", "advanceddentistryofsandiego.com"],
   "tools_used": ["judol-hunter (Rust, static+browser pipeline)", "curl", "crt.sh", "searxng (dork engine)", "chromium --dump-dom"],
