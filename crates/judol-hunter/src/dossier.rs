@@ -359,6 +359,45 @@ fn resolve_marker_pages(pdf: &Path) -> BTreeMap<String, u32> {
     map
 }
 
+
+/// Allocate a numbered file-stem (01-, 02-, ...) per SEED. Same seed reuses
+/// its number (update-in-place); new seed gets next available number.
+fn next_dossier_stem(pdf_dir: &Path, canon: &str, submission_id: &str) -> String {
+    let mut max_n: u32 = 0;
+    let mut mine: Option<u32> = None;
+    if let Ok(rd) = std::fs::read_dir(pdf_dir) {
+        for e in rd.flatten() {
+            let fname = e.file_name().to_string_lossy().to_string();
+            if !fname.ends_with("-claims.json") { continue; }
+            let n = fname.split('-').next().and_then(|x| x.parse::<u32>().ok());
+            let Some(n) = n else { continue };
+            if n > max_n { max_n = n; }
+            if let Ok(t) = std::fs::read_to_string(e.path()) {
+                if let Ok(v) = serde_json::from_str::<serde_json::Value>(&t) {
+                    if v.get("seed_domain").and_then(|x| x.as_str()) == Some(canon) {
+                        mine = Some(n);
+                    }
+                }
+            }
+        }
+    }
+    let n = mine.unwrap_or(max_n + 1);
+    // Same seed → remove stale artifacts of its previous build so one number
+    // always maps to exactly one dossier (no duplicate 02-xxx files).
+    if mine.is_some() {
+        let prefix = format!("{:02}-", n);
+        if let Ok(rd) = std::fs::read_dir(pdf_dir) {
+            for e in rd.flatten() {
+                let fname = e.file_name().to_string_lossy().to_string();
+                if fname.starts_with(&prefix) {
+                    let _ = std::fs::remove_file(e.path());
+                }
+            }
+        }
+    }
+    format!("{:02}-{}", n, submission_id)
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn build_with_pdf_dir(
     db_path: &Path,
@@ -382,6 +421,7 @@ pub fn build_with_pdf_dir(
     std::fs::create_dir_all(pdf_dir).map_err(|e| e.to_string())?;
     let out_dir_abs = std::fs::canonicalize(tex_dir).unwrap_or_else(|_| tex_dir.to_path_buf());
     let pdf_dir_abs = std::fs::canonicalize(pdf_dir).unwrap_or_else(|_| pdf_dir.to_path_buf());
+    let file_stem = next_dossier_stem(&pdf_dir_abs, &d.canon, submission_id);
     let stem: String = d.canon.split('/').next().unwrap_or("seed").replace('.', "_");
 
     let cluster_members_db = cluster_of(&conn, &d);
@@ -554,7 +594,7 @@ pub fn build_with_pdf_dir(
             submission_id = esc(submission_id),
             team = esc(team),
             seed = esc(d.canon.split('/').next().unwrap_or("")),
-            found = iso_now(),
+            found = std::env::var("JUDOL_FOUND_AT").unwrap_or_else(|_| iso_now()),
             tools = tools_used.iter().map(|t| format!("\"{}\"", esc(t))).collect::<Vec<_>>().join(", "),
             ai = ai_used.iter().map(|t| format!("\"{}\"", esc(t))).collect::<Vec<_>>().join(", "),
         )
@@ -924,7 +964,7 @@ pub fn build_with_pdf_dir(
         .replace("%%CLAIMSJSON%%", &unesc_listing(&esc(&stage1_claims_json)))
         .replace("%%CLAIMTBL%%", &claims_tbl_stage1);
 
-    let tex_path = out_dir_abs.join(format!("{submission_id}.tex"));
+    let tex_path = out_dir_abs.join(format!("{file_stem}.tex"));
     let sanitize = |t: &str| -> String {
         t.chars()
             .map(|c| match c {
@@ -964,7 +1004,7 @@ pub fn build_with_pdf_dir(
     compile(true);
     // ---- iterative convergence: compile, resolve real section pages from the
     // compiled PDF, rewrite claims pages, recompile — until mapping is stable.
-    let pdf_probe = pdf_dir_abs.join(format!("{submission_id}.pdf"));
+    let pdf_probe = pdf_dir_abs.join(format!("{file_stem}.pdf"));
     let mut marker_pages = if pdf_probe.exists() { resolve_marker_pages(&pdf_probe) } else { BTreeMap::new() };
     let mut claims_json_final = String::new();
 
@@ -995,14 +1035,21 @@ pub fn build_with_pdf_dir(
 
     let pdf = pdf_probe.clone();
     if !pdf.exists() {
-        let log = pdf_dir_abs.join(format!("{submission_id}.log"));
+        let log = pdf_dir_abs.join(format!("{file_stem}.log"));
         let tail = std::fs::read_to_string(&log).unwrap_or_default();
         let last: String = { let mut v: Vec<&str> = tail.lines().rev().take(30).collect(); v.reverse(); v.join("\n") };
         return Err(format!("pdflatex gagal:\n{last}"));
     }
     // final claims.json side-car (matches compiled PDF)
-    let cj_path = pdf_dir_abs.join(format!("{submission_id}-claims.json"));
+    let cj_path = pdf_dir_abs.join(format!("{file_stem}-claims.json"));
     std::fs::write(&cj_path, &claims_json_final).map_err(|e| e.to_string())?;
+    // Keep pdf_dir production-clean: .pdf + -claims.json only.
+    for ext in ["aux", "log", "out", "tex"] {
+        let _ = std::fs::remove_file(pdf_dir_abs.join(format!("{file_stem}.{ext}")));
+    }
+    for ext in ["aux", "log", "out"] {
+        let _ = std::fs::remove_file(out_dir_abs.join(format!("{file_stem}.{ext}")));
+    }
     Ok(pdf)
 }
 

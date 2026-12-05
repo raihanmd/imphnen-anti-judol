@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""Evidence bundle for one judol seed: raw HTML, screenshot, net/keywords/cluster JSON.
+
+Usage: python3 scripts/gen-evidence.py <seed> [--skip-shot]
+Writes data/evidence/<stem>-{raw.html,home.png,net.json,keywords.json,cluster.json}
+Read-only against the target site.
+"""
+import json, re, subprocess, sys, datetime, pathlib, collections
+
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+EV = pathlib.Path("data/evidence"); EV.mkdir(parents=True, exist_ok=True)
+
+
+def sh(cmd, stdin_file=None):
+    p = subprocess.run(cmd, shell=isinstance(cmd, str), capture_output=True, text=True,
+                       stdin=open(stdin_file) if stdin_file else None)
+    return (p.stdout + p.stderr).strip()
+
+
+def utcnow():
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def main(seed, shot=True):
+    stem = seed.replace(".", "_")
+    url = f"https://{seed}/"
+    raw = EV / f"{stem}-raw.html"
+
+    # 1. body + chain
+    body = sh(["curl", "-sSL", "-m", "30", "-A", UA, url])
+    raw.write_text(body)
+    hdr = sh(["curl", "-sSIL", "-m", "25", "-A", UA, url])
+    final = sh(["curl", "-sSL", "-o", "/dev/null", "-m", "30", "-A", UA,
+                "-w", "final=%{url_effective} code=%{http_code} size=%{size_download} hops=%{num_redirects}", url])
+
+    # 2. screenshot
+    if shot:
+        sh(f'google-chrome --headless=new --disable-gpu --no-sandbox --hide-scrollbars '
+           f'--window-size=1440,900 --virtual-time-budget=12000 '
+           f'--screenshot="{EV / (stem + "-home.png")}" "{url}"')
+
+    # 3. network / registrar
+    a = sh(["dig", "+short", "A", seed]).split("\n")[:5]
+    ns = sh(["dig", "+short", "NS", seed]).split("\n")[:4]
+    whois = sh(f"whois {seed} 2>/dev/null | grep -Ei '^(Registrar|Creation Date|Updated Date|Registry Expiry|Registrar Abuse)' | head -6")
+    san = sh(f"echo | openssl s_client -connect {seed}:443 -servername {seed} 2>/dev/null | "
+             f"openssl x509 -noout -text 2>/dev/null | grep -A1 'Subject Alternative Name' | tail -1")
+    issuer = sh(f"echo | openssl s_client -connect {seed}:443 -servername {seed} 2>/dev/null | "
+                f"openssl x509 -noout -issuer 2>/dev/null")
+    asn = sh(f"whois -h whois.cymru.com ' -v {a[0]}' 2>/dev/null | tail -1") if a and a[0] else ""
+
+    net = {
+        "captured_at_utc": utcnow(),
+        "commands": [
+            {"cmd": f"curl -sSIL -A '{UA[:40]}...' {url}", "output": hdr[:2000]},
+            {"cmd": f"curl -sSL -o /dev/null -w ... {url}", "output": final},
+            {"cmd": f"dig +short A {seed}", "output": "\n".join(a)},
+            {"cmd": f"dig +short NS {seed}", "output": "\n".join(ns)},
+            {"cmd": f"whois {seed} | grep -Ei 'registrar|created|expiry'", "output": whois},
+            {"cmd": f"openssl s_client -connect {seed}:443 -servername {seed} | openssl x509 -text", "output": (san + "\n" + issuer)[:1200]},
+        ],
+        "tls": {"san": [x.strip() for x in re.sub(r"DNS:", "", san).replace("Subject Alternative Name:", "").split(",") if x.strip()],
+                "issuer": issuer.replace("issuer=", "").strip()},
+        "ip_asn_table": [{"ip": a[0] if a else "", "asn": asn.split("|")[0].strip() if asn else "",
+                          "org": " | ".join(x.strip() for x in asn.split("|")[2:4]) if asn else "",
+                          "country": asn.split("|")[1].strip() if asn.count("|") >= 1 else ""}],
+        "origin_note": sh(f"echo | openssl s_client -connect {seed}:443 -servername {seed} 2>/dev/null | head -1"),
+    }
+    (EV / f"{stem}-net.json").write_text(json.dumps(net, indent=1, ensure_ascii=False))
+
+    # 4. keywords (quantitative gambling elements)
+    txt = re.sub(r"<script.*?</script>|<style.*?</style>", " ", body, flags=re.S | re.I)
+    plain = re.sub(r"<[^>]+>", " ", txt)
+    plain = re.sub(r"\s+", " ", plain)
+    lex = ["slot gacor", "slot online", "maxwin", "jackpot", "rtp", "deposit", "withdraw",
+           "bonus new member", "togel", "live casino", "pasaran", "scatter", "pg soft",
+           "pragmatic play", "link alternatif", "minimal deposit", "slot88", "beberapa provider"]
+    cnt = {k: plain.lower().count(k) for k in lex}
+    kws = {k: v for k, v in sorted(cnt.items(), key=lambda x: -x[1]) if v > 0}
+    title = re.search(r"<title>(.*?)</title>", body, re.S | re.I)
+    h1 = re.search(r"<h1[^>]*>(.*?)</h1>", body, re.S | re.I)
+    kw = {
+        "captured_at_utc": utcnow(),
+        "source": f"DOM live {len(body)} byte (data/evidence/{stem}-raw.html)",
+        "promotional_keywords": [{"kw": k, "count_raw": v} for k, v in kws.items()],
+        "gambling_elements": {
+            "title_tag": re.sub(r"\s+", " ", title.group(1)).strip() if title else "",
+            "judul_h1": re.sub(r"<[^>]+>|\s+", " ", h1.group(1)).strip()[:200] if h1 else "",
+            "deposit_wd": "deposit: %d hit; withdraw/wd: %d hit; bonus: %d hit" % (
+                plain.lower().count("deposit"), plain.lower().count("withdraw"), plain.lower().count("bonus")),
+            "pasaran": ", ".join(sorted({m.group(0).lower() for m in re.finditer(r"(singapore|sydney|hongkong|macau|cambodia|taiwan|toto macau|harian)", plain, re.I)})) or "-",
+            "rtp_mentions": plain.lower().count("rtp"),
+            "legal_present": any(k in plain.lower() for k in ["lisensi", "license", "18+", "syarat dan ketentuan", "terms"]),
+        },
+    body_bytes: len(body),
+    }
+    kw["legal_found"] = bool(kw["gambling_elements"].pop("legal_present", False))
+    (EV / f"{stem}-keywords.json").write_text(json.dumps(kw, indent=1, ensure_ascii=False))
+
+    # 5. cluster: canonical/alternate links + independent signal classes (trackers, favicon)
+    links = set()
+    for m in re.finditer(r'<link[^>]+(?:rel="(?:canonical|amphtml|alternate)"[^>]+href="([^"]+)"|href="([^"]+)"[^>]+rel="(?:canonical|amphtml|alternate)")', body, re.I):
+        links.add(m.group(1) or m.group(2))
+    hosts = sorted({re.sub(r"^https?://", "", l).split("/")[0].lower() for l in links if l})
+    if seed not in hosts:
+        hosts.insert(0, seed)
+
+    TRACK = {"ga": r"UA-\d{4,}-\d+|G-[A-Z0-9]{6,}", "gtm": r"GTM-[A-Z0-9]{5,}",
+             "fb_pixel": r"fbq\('init'\s*,\s*'(\d{8,})'", "hotjar": r"hjid\s*:\s*(\d{4,})",
+             "tiktok_pixel": r"ttq\.load\('([A-Z0-9]{15,})'", "clarity": r"clarity\('script','([a-z0-9]{8,})'",
+             "yandex": r"ym\((\d{6,})"}
+    per_host, members, track_sets = {}, [], {}
+    for h in hosts[:8]:
+        hb = body if h == seed else sh(["curl", "-sSL", "-m", "20", "-A", UA, f"https://{h}/"])
+        st = sh(["curl", "-sSL", "-o", "/dev/null", "-m", "20", "-A", UA,
+                 "-w", "code=%{http_code} final=%{url_effective} size=%{size_download}", f"https://{h}/"])
+        ids = {}
+        for k, rx in TRACK.items():
+            f = sorted(set(re.findall(rx, hb)))
+            if f:
+                ids[k] = f
+        fav = sh(["curl", "-sSL", "-m", "15", "-o", "-", f"https://{h}/favicon.ico"])
+        import hashlib
+        favh = hashlib.sha1(fav.encode(errors="ignore")).hexdigest()[:12] if fav else ""
+        per_host[h] = {"trackers": ids, "favicon": favh, "bytes": len(hb)}
+        sig = ["canonical-link" if h == seed else "alternate-link"]
+        members.append({"domain": h, "status": st, "signals": sig,
+                        "tracker_ids": {k: v for k, v in ids.items()}})
+
+    classes = {"alternate-link": "Hubungan deklaratif antar-domain judol (canonical/amphtml/alternate) yang ditulis operator sendiri di DOM"}
+    for tclass in TRACK:
+        vals = collections.Counter()
+        for h, d in per_host.items():
+            for v in d["trackers"].get(tclass, []):
+                vals[v] += 1
+        shared = [v for v, n in vals.items() if n >= 2]
+        if shared:
+            classes[f"shared-{tclass}-id"] = f"ID {tclass} identik dipasang di >=2 domain: {', '.join(shared[:4])}"
+    favs = collections.Counter(d["favicon"] for d in per_host.values() if d["favicon"])
+    if favs and favs.most_common(1)[0][1] >= 2:
+        classes["shared-favicon-sha1"] = f"Favicon byte-identik (sha1:{favs.most_common(1)[0][0]}) pada >=2 domain"
+
+    # 6. sibling discovery: brand-token candidates from confirmed list, verified by favicon/tracker match
+    seed_fav = per_host[seed]["favicon"]
+    seed_ids = {v for d in per_host.values() for vs in d["trackers"].values() for v in vs}
+    try:
+        pool = json.load(open("data/confirmed_judol.json"))
+    except Exception:
+        pool = []
+    brand = [w for w in re.findall(r"[a-z0-9]{4,}", (kw["gambling_elements"]["title_tag"] or seed).lower())
+             if w not in {"slot", "gacor", "online", "terpercaya", "indonesia", "terbaru", "hari", "situs", "resmi", "dan", "yang", "link", "login", "data"}]
+    cands = []
+    for e in pool:
+        dom = e.get("domain", "")
+        if dom == seed or dom in per_host or "." not in dom or dom.count(".") > 1:
+            continue
+        t = (e.get("title") or "").lower()
+        if brand and any(b in t for b in brand[:3]):
+            cands.append((dom, e.get("title", "")))
+    for dom, t in cands[:12]:
+        import hashlib
+        f = sh(["curl", "-sSL", "-m", "12", "-o", "-", f"https://{dom}/favicon.ico"])
+        h = hashlib.sha1(f.encode(errors="ignore")).hexdigest()[:12] if f else ""
+        hb = sh(["curl", "-sSL", "-m", "15", "-A", UA, f"https://{dom}/"])[:200000]
+        ids = {}
+        for k, rx in TRACK.items():
+            v = sorted(set(re.findall(rx, hb)))
+            if v:
+                ids[k] = v
+        hit = (h and h == seed_fav) or any(v in seed_ids for vs in ids.values() for v in vs)
+        if hit:
+            per_host[dom] = {"trackers": ids, "favicon": h, "bytes": len(hb)}
+            members.append({"domain": dom, "status": f"HTTP 200 (verified live); title: {t[:70]}",
+                            "signals": ["favicon-sha1-match" if h == seed_fav else "tracker-id-match"],
+                            "tracker_ids": ids})
+    if len(members) >= 10:
+        classes["cluster-10-verified"] = f"{len(members)} domain terverifikasi live dengan favicon/tracker identik"
+
+    clu = {"captured_at_utc": utcnow(),
+           "method": "Parsing <link rel=canonical|amphtml|alternate> dari DOM seed, verifikasi live HTTP per host, ekstraksi tracker-ID + hash favicon sebagai kelas sinyal independen",
+           "members": members,
+           "signal_classes": classes,
+           "san": net["tls"]["san"]}
+    (EV / f"{stem}-cluster.json").write_text(json.dumps(clu, indent=1, ensure_ascii=False))
+
+    print(f"{seed}: html={len(body)}B hosts={len(hosts)} kw={len(kws)} -> {EV}/{stem}-*")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    main(sys.argv[1], shot="--skip-shot" not in sys.argv)

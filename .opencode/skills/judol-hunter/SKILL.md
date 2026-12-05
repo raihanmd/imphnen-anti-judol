@@ -249,3 +249,20 @@ panitia), kemudian di-overhaul oleh 3 sub-agents parallel untuk:
 (c) §6 payment: QRIS/Bank-transfer primary, VA downgraded + Xendit annex
 
 Semua dossiers regenerasi mengikuti struktur golden-template ini.
+
+## Dossier numbering & dedupe (pdf-dir)
+
+`data/dossier-pdf/` menyimpan output dengan format:
+
+```
+NN-<submission-id>.pdf
+NN-<submission-id>-claims.json
+```
+
+- **NN = nomor per SEED (01, 02, 03, ...)** — bukan per build. Re-run seed yang
+  sama akan **memakai nomor lama** dan **menghapus artefak build sebelumnya**
+  (satu nomor = satu seed, no duplicates).
+- Seed baru mendapat nomor = max(existing)+1.
+- Setelah setiap build: `.aux/.log/.out/.tex` auto-dihapus — folder hanya
+  berisi `.pdf` + `-claims.json` (+ folder assets bila ada).
+- Cek cepat: `ls data/dossier-pdf/` → 01..N siap di-review satu per satu.
