@@ -39,6 +39,11 @@ directory (build v0.4, 2026-11-26, linux x86_64). Rebuild from repo root:
 | `verify [--limit N]` | send doubt-zone entries to the L2 LLM → verdicts stored in DB |
 | `export [--batch 20] [--recheck-hours 6] [--mark] [--fresh-only-override] [--include-doorways]` | print eligible entries in batches; `--mark` flags them exported; `--fresh-only-override` widens the freshness gate to ~1 year (testing/dry-run); `--include-doorways` admits intermediate pages that merely link to confirmed judol landers (default: excluded, lander is the stronger entry) |
 | `serve [--addr 127.0.0.1:8787]` | zero-dependency HTML dashboard: funnel, final-verdict-judol list (L2 reasons + source trail), doorway inventory, freshness ratio |
+| `dossier <seed> [--team T] [--contact E] [--out-dir DIR] [--evidence-dir DIR]` | LaTeX→PDF dossier (Hackathon-303 Lampiran-D): claims table auto-derived from DB evidence (EVID_*, KLASTER_*, ACT_TICKET), screenshots auto-copied from evidence-dir; needs pdflatex installed |
+| `abuse-send [--dir DIR] [--dry]` | transmit staged .eml complaints via Resend API (env RESEND_API_KEY + RESEND_FROM); writes .receipt.txt (email-id) + sent-ledger.csv per send; email-id = interim ref until provider replies with real ticket |
+| `inbound-hook [--addr IP:PORT]` | tiny HTTP receiver for Resend **Receiving** webhook (inbound abuse-desk replies); parses ticket refs, correlates to seed by subject-line, persists to `ref_ledger` table → feeds ACT_TICKET claims automatically |
+| `pay-extract --base URL` (stdin HTML) | PAY_BANK/EWALLET/VA/QRIS-note extraction from rendered HTML; VAT prefix → provider guess; QR image candidates annotated |
+| `qris-parse <payload>` | (also accepts EMVCo string piped; decode NMID, merchant, amount, CRC validity) |
 | `qris-parse <payload>` | parse EMVCo TLV QRIS payload → NMID, merchant, city, amount, CRC-valid flag (PAY_QRIS evidence core — committee can re-verify CRC) |
 | `abuse-prep --domains D... [--team T] [--contact E] [--out-dir DIR]` | WHOIS-bootstrap (IANA→registry→registrar, raw socket 43) → discover registrar + abuse emails → render RFC-5322 `.eml` complaint per domain (PREPARED mode: review files, SMTP transmit = later increment) |
 | `merge-shards --shards A.db B.db` | union isolated agent DBs into master (canon key identity; master rows win on conflict) |
@@ -126,10 +131,15 @@ complaint `.eml` per seed domain under `--out-dir`. Flow:
 1. Stage: `judol-hunter abuse-prep --domains <seeds> --team <TIM> --contact <email>`
 2. **Populate the `pay_lines` section** inside each `.eml` with real PAY_*
    evidence from the DB before sending (placeholder marked in file).
-3. SMTP transmission is a later increment — when creds are configured, keep
-   every provider reply / ticket number and record it as `ACT_TICKET ref_id`
-   in claims.json. Follow-ups may graduate to `ACT_ACK` → `ACT_NXDOMAIN`
-   (verify with `probe` until DNS dies → claim the 5-pointer).
+3. Send: `judol-hunter abuse-send --dir <out_dir>` (env `RESEND_API_KEY`,
+   `RESEND_FROM`). Receipts (Resend email-id) land as `.receipt.txt` +
+   `sent-ledger.csv`. The **Resend email-id is the interim ACT_TICKET ref**
+   until the provider's auto-reply supplies a real ticket number.
+4. Replies: point Resend **Receiving** webhook (inbound) at
+   `inbound-hook --addr 0.0.0.0:8799`; matching replies auto-fill
+   `ref_ledger` with (seed, ticket). Graduation path: `ACT_TICKET` →
+   `ACT_ACK` (manual acknowledgement reply) → `ACT_NXDOMAIN`
+   (cron `probe` until DNS dies → 5-pointer).
 
 Aggressiveness policy: findings and abuse-flow aggression yes; destructive
 attacks no (handbook [DQ] rules on fabricated tickets/DOM edits). `DEEP_WRITE`
