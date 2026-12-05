@@ -43,7 +43,7 @@
 \fancyhead[R]{\scriptsize IMPHNEN $\vert$ didukung AMD dan Netra Runtime}
 \fancyfoot[C]{\scriptsize Hackathon 303 $\vert$ IMPHNEN 2026 Halaman \thepage}
 \lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,frame=single,
-        literate={—}{{—}}1}
+        literate={—}{{\textemdash}}1}
 
 % --- helper: screenshot dengan guard file (poster-style evidence bundling) ---
 % \evshot{filename.png}{Label}{Caption}
@@ -148,18 +148,42 @@ di dokumen ini dan hasil pengambilan-ulang mandiri di sisi server panitia.
 
 % ===== SECTION 3: BUKTI SITUS AKTIF =====
 \section*{3. Bukti situs aktif saat diperiksa}
-Perintah reproduksi yang digunakan:
+Bukti bahwa situs aktif saat diperiksa: resolusi DNS dan catatan registrar
+(WHOIS) diambil langsung pada waktu probe. Rekaman mentah tersimpan sebagai
+artefak \texttt{toto-bang\_dns\_whois.txt} di paket bukti. Perintah dan
+keluaran persis yang direkam:
 
 \begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
 $ curl -sSI https://toto-bang.com/
 HTTP/2 200
+
 $ dig +short A toto-bang.com
-(IP resolved -- populated during probe)
+104.21.65.170
+172.67.164.239
+
 $ dig +short NS toto-bang.com
-(NS pair logged during probe)
-$ whois -h whois.nic.com toto-bang.com | grep -Ei 'registrar|created'
-Registrar data available in binary WHOIS cache.
+emily.ns.cloudflare.com.
+marek.ns.cloudflare.com.
+
+$ whois -h whois.verisign-grs.com toto-bang.com | grep -Ei "registrar|created|updated|abuse"
+   Updated Date: 2026-11-26T06:27:39Z
+   Creation Date: 2026-11-24T10:07:04Z
+   Registrar: NameCheap, Inc.
 \end{lstlisting}
+
+\textbf{Metadata identitas teknis domain (hasil verifikasi DNS/WHOIS):}
+\begin{longtable}{p{3.2cm}p{11cm}}
+\toprule \textbf{Item} & \textbf{Nilai} \\ \midrule
+Registrar & NameCheap, Inc. \\
+Creation Date & 2026-11-24T10:07:04Z ($\pm$2 hari sebelum temuan --
+registrasi sangat baru, konsisten pola situs judol umur pendek) \\
+Updated Date & 2026-11-26T06:27:39Z \\
+Abuse contact & \texttt{abuse@namecheap.com} \\
+Nameserver pair & \texttt{emily.ns.cloudflare.com.},
+\texttt{marek.ns.cloudflare.com.} (Cloudflare) \\
+A-record IP & \texttt{104.21.65.170}, \texttt{172.67.164.239} (rentang
+Cloudflare CDN) \\
+\bottomrule \end{longtable}
 
 \textbf{Tabel berkas identitas teknis:}
 \begin{longtable}{p{3.2cm}p{11cm}}
@@ -251,7 +275,7 @@ rail payment-gateway. Oleh karena itu presentasi bukti disusun:
   \item \textbf{TERSIER --- E-wallet (DANA/OVO/GoPay):} nomor tujuan
         + nama ``atas nama'' saat checkout.
   \item \textbf{KEEMPAT --- Prefix VA:} \emph{(payment-gateway rail ---
-        indirect)} --- kontekstual saja; see eskalasi di Bagian~6b.
+        indirect)} --- kontekstual saja; eskalasi lihat Bagian~6b.
 \end{enumerate}
 
 \textbf{Catatan untuk laporan:} \textbf{QRIS dan transfer bank adalah
