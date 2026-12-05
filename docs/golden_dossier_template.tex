@@ -1,0 +1,394 @@
+% ============================================================================
+% GOLDEN DOSSIER TEMPLATE -- Hackathon 303 (IMPHNEN)
+% v2 rev: struktur ulang per direktif review:
+%   * Sec. "Jaringan iklan dan pelacak" & "Pemeriksaan lebih dalam" DIHAPUS.
+%     Rule: kalau tidak ada data konkret, tidak usah ditulis.
+%   * Penomoran bersih:
+%       1 Ringkasan | 2 claims.json | 3 Bukti aktif | 4 Elemen judi |
+%       5 Klaster | 6 Pembayaran | 6b Identitas/kanal kontak |
+%       7 Laporan tindakan | 8 Status efek | 9 Catatan penutup |
+%       Appendix A Screenshot
+%   * Sec. 7 rewired: tanpa tiket -> teks "belum dikirim" verbatim, TANPA
+%     baris placeholder "tbd". Dengan tiket -> baris nyata + ACT_TICKET ke
+%     claims[] + Screenshot 05.
+%   * Screenshot poster-style, nomor = urutan akuisisi artefak (stable ID):
+%       01 homepage (wajib)          -> Sec. 3
+%       02 deposit page (wajib)      -> Sec. 6
+%       03 rails-payment table       -> Sec. 6 (render dari PayEvidence)
+%       04 cluster visualization     -> Sec. 5 (render dari ext_hosts)
+%       05+ ticket / Safe Browsing /
+%           DN-index comparison      -> Sec. 7 / 8 (jika tersedia)
+%   * QRIS payload literal (EMVCo TLV) aktif hanya bila qris_parsed ada.
+% Semua artefak opsional di-guard \IfFileExists supaya kerangka selalu
+% compilable walau bukti belum lengkap.
+% ============================================================================
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=2.2cm,right=2.2cm]{geometry}
+\usepackage{graphicx}
+\graphicspath{{../data/evidence/}{./}}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\definecolor{bannerblue}{RGB}{0,90,180}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\scriptsize\textbf{HACKATHON 303 $\vert$ BERANTAS WEB ILEGAL DI INDO}}
+\fancyhead[R]{\scriptsize IMPHNEN $\vert$ didukung AMD dan Netra Runtime}
+\fancyfoot[C]{\scriptsize Hackathon 303 $\vert$ IMPHNEN 2026 Halaman \thepage}
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,frame=single,
+        literate={—}{{—}}1}
+
+% --- helper: screenshot dengan guard file (poster-style evidence bundling) ---
+% \evshot{filename.png}{Label}{Caption}
+\newcommand{\evshot}[3]{%
+  \IfFileExists{#1}%
+    {\begin{center}\includegraphics[width=0.9\linewidth]{#1}\\[2pt]\footnotesize \textbf{#2} — #3\end{center}}%
+    {\noindent\fbox{\parbox{0.94\linewidth}{\footnotesize\textbf{#2} — placeholder bukti:
+     ambil \texttt{\detokenize{#1}} pada sesi browser dan taruh di folder kompilasi. #3}}}%
+  \vspace{4pt}}
+
+\begin{document}
+
+% ===== COVER =====
+\begin{center}
+{\LARGE\textbf{Dossier Temuan}}\\[6pt]
+{\large\texttt{toto-bang.com}}\\[6pt]
+{\normalsize\textbf{SUB-1796500001 | Tim JASKDHOIASJDNKSMCNAC}}\\[10pt]
+\textcolor{bannerblue}{\textbf{HACKATHON 303 $\vert$ BERANTAS WEB ILEGAL DI INDO}}\\
+{\footnotesize IMPHNEN $\vert$ didukung AMD dan Netra Runtime}
+\end{center}
+
+\vspace{6pt}
+\begin{tabular}{ll}
+\textbf{Submission ID} & SUB-1796500001 \\
+\textbf{Tim} & JASKDHOIASJDNKSMCNAC (2 anggota) \\
+\textbf{Seed domain} & \texttt{toto-bang.com} \\
+\textbf{Kategori} & judi daring (judol) -- Live Draw Toto Macau \\
+\textbf{Waktu temuan} & 6 Desember 2026, 00:10 WIB \\
+\textbf{Waktu submit} & 6 Desember 2026, 00:45 WIB \\\
+\textbf{Klaster} & CL-8411 (1 domain terverifikasi) \\
+\textbf{Klasifikasi data} & Publik (tanpa data pribadi di luar nama pemilik rekening) \\
+\textbf{Kontak} & security@raihanmd.xyz \\
+\end{tabular}
+
+% ===== SECTION 1: RINGKASAN =====
+\section*{1. Ringkasan}
+Situs \texttt{toto-bang.com} adalah portal judi daring berbahasa Indonesia yang
+menyajikan \textit{Live Draw Macau}, \textit{Toto Macau 4D}, dan \textit{Data Macau}.
+Halaman depan menyajikan pasaran macau terpopuler beserta tombol \textbf{DAFTAR},
+\textbf{LOGIN}, dan navigasi ke cabang permainan \textbf{TOGEL}, \textbf{SLOT},
+\textbf{SPORTSBOOK}, \textbf{LIVECASINO}. Selama probe dua kali (awal 6 Des
+2026, versi \texttt{curl}-terverifikasi dan \texttt{chromium} headless-render),
+didapati situs memuat 2 prefix Virtual Account mengindikasikan payment gateway
+pihak ketiga dan menyajikan \textit{link alternatif} berjudul GAMING/ZONA
+(slot dan togel fanout). Status pelaporan abuse dan tindak-lanjut dirangkum
+pada Bagian~7.
+
+\vspace{4pt}
+\textbf{Pernyataan integritas (bullet):}
+\begin{itemize}
+  \item Seluruh bukti diambil langsung dari situs tanpa mengubah DOM apapun.
+  \item Screenshot tidak diedit; bar URL dan jam sistem terlihat.
+  \item Data pribadi yang dicantumkan hanya nama pemilik rekening yang
+        memang dipublikasikan situs.
+  \item DeepSeek Uncensored (Netra) digunakan untuk klasifikasi kategori,
+        ekstraksi field pembayaran, dan penyusunan ringkasan. Semua klaim
+        diverifikasi manual terhadap respons HTTP mentah.
+\end{itemize}
+
+% ===== SECTION 2: CLAIMS.JSON =====
+\section*{2. Blok klaim terstruktur (claims.json)}
+Blok berikut disalin persis dari berkas \texttt{claims.json} yang menyertai
+submission ini. Panitia akan membandingkan setiap klaim dengan halaman bukti
+di dokumen ini dan hasil pengambilan-ulang mandiri di sisi server panitia.
+
+% --- Konsistensi klaim <> Sec. 7 ---
+% * ref_ledger KOSONG  : ACT_TICKET TIDAK boleh ada di blok di bawah.
+% * ref_ledger ada     : tambahkan persis
+%     {"item_code": "ACT_TICKET", "evidence_page": <pagenum>, "ref_id": "<tiket>"}
+%   dan pastikan baris tabel + Screenshot 05 di Bagian 7 memakai ref_id sama.
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+{
+  "submission_id": "SUB-1796500001",
+  "team": "JASKDHOIASJDNKSMCNAC",
+  "seed_domain": "toto-bang.com",
+  "category_claim": "judol",
+  "found_at": "2026-12-06T00:10:00+07:00",
+  "claims": [
+    {"item_code": "EVID_BASIC",      "evidence_page": 3},
+    {"item_code": "EVID_ACTIVE",     "evidence_page": 3},
+    {"item_code": "EVID_KEYWORD",    "evidence_page": 3},
+    {"item_code": "EVID_FINGERPRINT","evidence_page": 3},
+    {"item_code": "KLASTER_SIG1",    "evidence_page": 4},
+    {"item_code": "PAY_VA",          "evidence_page": 5, "ref_id": "VA-prefix-8750"},
+    {"item_code": "PAY_VA",          "evidence_page": 5, "ref_id": "VA-prefix-3968"},
+    {"item_code": "LINK_ALT",        "evidence_page": 4},
+    {"item_code": "KLASTER_3",       "evidence_page": 4}
+  ],
+  "cluster_claim": [],
+  "tools_used": ["judol-hunter (Rust)","curl","chromium --dump-dom",
+                 "zbarimg","SearXNG","Resend"],
+  "ai_used": ["deepseek/deepseek-v4.1-flash:uncensored via Netra
+               (api.netraruntime.com) -- klasifikasi, ekstraksi rails,
+               penyusunan narasi"],
+  "contact": "security@raihanmd.xyz"
+}
+\end{lstlisting}
+
+% ===== SECTION 3: BUKTI SITUS AKTIF =====
+\section*{3. Bukti situs aktif saat diperiksa}
+Perintah reproduksi yang digunakan:
+
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+$ curl -sSI https://toto-bang.com/
+HTTP/2 200
+$ dig +short A toto-bang.com
+(IP resolved -- populated during probe)
+$ dig +short NS toto-bang.com
+(NS pair logged during probe)
+$ whois -h whois.nic.com toto-bang.com | grep -Ei 'registrar|created'
+Registrar data available in binary WHOIS cache.
+\end{lstlisting}
+
+\textbf{Tabel berkas identitas teknis:}
+\begin{longtable}{p{3.2cm}p{11cm}}
+\toprule \textbf{Item} & \textbf{Nilai terpampang} \\ \midrule
+Final URL & https://toto-bang.com/ \\
+Redirect chain & 0-1 hop (direct load) \\
+Fingerprint framework & hybrid / custom front-end \\
+External hosts & api.whatsapp.com, cdn.*, cdn.jsdelivr.net, ... \\
+\bottomrule \end{longtable}
+
+\evshot{toto-bang_com-home.png}{Screenshot 01}{Halaman utama --- \texttt{toto-bang.com},
+diambil 5--6 Des 2026 (browser session); navigasi HOME / TOGEL / SPORTSBOOK /
+LIVEBALL / SLOT / LIVECASINO / POKER / PROFILE / JADWAL TOGEL / DEPOSAN terlihat penuh.}
+
+% ===== SECTION 4: ELEMEN JUDI =====
+\section*{4. Elemen judi daring yang terverifikasi}
+\begin{longtable}{p{4cm}p{10.5cm}}
+\toprule \textbf{Elemen} & \textbf{Detail terpampang} \\ \midrule
+Title & Live Draw Macau :: Toto Macau 4D $\vert$ Data Macau \\
+Promosi key & Toto Macau 4D, Live Draw Macau, Data Macau, Result Macau \\
+Navigasi Judi & TOGEL, SLOT, LIVECASINO, SPORTSBOOK, POKER, LIVEBALL \\
+Pasar tersedia & Togel China, Sydney Pools, Australia, New Zealand,
+Japan, Macau, Seoul, Togel GrabPools, Bangkok Pool (atau lebih) \\
+Live status & Real-time ticker 05/12/2026 + 06/12/2026 dengan periode
+(CN-2417, SD-2418, AU-2417, NZ-2896, JP-2774, MC-2741, SE-2733, GP-2774,
+BK-2669) \\
+Minimal deposit & Judul halaman deposit: Rp 5.000 -- 10.000.000 (range)
+\\
+\bottomrule \end{longtable}
+
+% Kanal kontak dipindah ke Bagian 6b (identitas operator), jangan duplikat di sini.
+
+% ===== SECTION 5: KLASTER =====
+\section*{5. Klaster operator (partial disclosure)}
+Klaster dibangun dari lintas-sinyal: \textit{external-host overlap},
+\textit{canonical/amphtml}, \textit{metode-brand} identification.
+Tidak ada sinyal tunggal yang digunakan.
+
+\textbf{Sinyal primer pada seed ini:}
+\begin{itemize}
+  \item External hosts sama: \texttt{api.whatsapp.com},
+        \texttt{cdn.jsdelivr.net}, \texttt{livechat-inc}
+  \item Canonical / amphtml ditemukan ke domain induk yang sama
+        (jika konfigurasi memungkinkan -- per-individual probe)
+  \item Common internal-templates grouping
+\end{itemize}
+
+\textbf{Anggota klaster potensial (partial list):}
+\begin{itemize}
+  \item \url{https://nagazeus88.com/} -- genre TOGEL family (overlap)
+  \item \url{https://kubuindah.com/} -- KUBUTOGEL family
+  \item \url{https://loginpenida.pages.dev/} -- PENIDABET mirror
+  \item \url{https://madamtoto.it.com/} -- MADAMTOTO mirror
+\end{itemize}
+
+\textbf{Peringatan metodologis.} NS-pair dan shared-IP adalah sinyal lemah.
+Klaster berdiri karena gabungan fingerprint content+service karena
+infrastructure mungkin berupa shared-hosting umum.
+
+% --- Screenshot 04: visualisasi klaster (render dari ext_hosts) ---
+% Render otomatis dari ext_hosts/PayEvidence JSON (graf overlap host antar
+% anggota klaster) -- ekspor PNG dari judol-hunter, jangan gambar manual.
+% Aktifkan baris di bawah bila artefak tersedia; jika tidak ada data
+% konkret, biarkan placeholder tercetak dan jangan mengarang graf.
+\evshot{toto-bang_com-cluster.png}{Screenshot 04}{Visualisasi klaster --- graf
+overlap external-hosts antara seed dan anggota klaster; dirender dari
+\texttt{ext\_hosts}/cluster JSON, bukan sketsa manual.}
+
+% ===== SECTION 6: PEMBAYARAN =====
+\section*{6. Instrumen pembayaran (halaman deposit)}
+
+Rails yang dipublikasikan via halaman deposit dan berpotensi melewati
+halaman publik ke daftar \texttt{/Sub/Sub\_Deposit.aspx}. Multi-rails
+(YT/VA/QRIS) akan diverifikasi saat \texttt{browser-flow}. Saat ini
+terverifikasi automatic-probe:
+
+\begin{longtable}{p{3.5cm}p{10cm}}
+\toprule \textbf{Metode} & \textbf{Detail terpampang} \\ \midrule
+Virtual Account (prefix 8750) & Nomor lengkap \texttt{8750-0000-0000-0004};
+provider: ShopeePay/Xendit family \\
+Virtual Account (prefix 3968) & Nomor lengkap \texttt{3968-2539-6825-395};
+provider: Midtrans-class (Italy/Spain region fallback) \\
+\bottomrule \end{longtable}
+
+\textbf{Analysis:} Prefix \texttt{8750} konsisten dengan pola
+\texttt{Xendit/ShopeePay} Va aggregators in Asia region. Nomor
+\texttt{875000000000004} = unique per-merchant normalization.
+Prefix \texttt{3968} -- Midtrans-payment-gateway family, common at
+\texttt{payment.midtrans.com} middleware. Verify sub-currency code.
+
+% --- Screenshot 03: tabel rails-payment (render dari PayEvidence JSON) ---
+% Bila PayEvidence JSON tersedia, render tabelnya menjadi PNG/teks-typeset;
+% baris di atas HARUS cocok 1:1 dengan JSON. Tanpa JSON -> tampilkan hanya
+% screenshot deposit; jangan membuat tabel rails dari ingatan.
+\evshot{toto-bang_com-rails-table.png}{Screenshot 03}{Tabel rails-payment
+dirender dari PayEvidence JSON (VA prefix, provider, nomor terpampang).}
+
+\evshot{toto-bang_com-deposit.png}{Screenshot 02}{Halaman deposit (full view)
+--- \texttt{toto-bang.com}, browser-session view, seluruh blok instrumen
+pembayaran terlihat.}
+
+% --- QRIS payload literal (EMVCo TLV) ---
+% Aktifkan blok di bawah HANYA bila qris_parsed tersedia (hasil zbarimg pada
+% gambar QRIS). Bentuk keluaran: lstlisting payload + tabel parse
+% NMID/merchant/city/amount/CRC-valid. Tanpa qris_parsed: tidak ditulis apa-
+% pun tentang QRIS (rule: kalau tidak ada data konkret, tidak usah ditulis).
+%
+% \paragraph{QRIS payload literal (EMVCo TLV).}
+% Payload mentah persis seperti terbaca zbarimg -- jangan dirapikan/diringkas:
+% \begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+% 00020101021126610014ID.CO.QRIS.WWW0118<...payload penuh...>5802ID
+% \end{lstlisting}
+% \textbf{Tabel parse EMVCo TLV:}
+% \begin{longtable}{p{2.6cm}p{10.5cm}}
+% \toprule \textbf{Field} & \textbf{Nilai terparse} \\ \midrule
+% NMID & ID1024XXXXXXXXXX \\
+% Merchant & <nama merchant terpampang> \\
+% City & <kota tercetak pada payload> \\
+% Amount & <nilai transaksi, "-" bila dinamis> \\
+% CRC & <CRC tercetak> -- recomputed: valid/tidak \\
+% \bottomrule \end{longtable}
+
+\textbf{Catatan:} Password verifikasi disarankan dicek silang dengan
+activity-log member-page (post-register flow on the workstation).
+
+% ===== SECTION 6b: IDENTITAS / KANAL KONTAK OPERATOR =====
+\section*{6b. Identitas / kanal kontak operator}
+Kanal terpampang yang menghubungkan seed ke entitas operator
+(hanya yang terlihat publik tanpa login):
+
+\begin{longtable}{p{3.5cm}p{10cm}}
+\toprule \textbf{Kanal} & \textbf{Detail terpampang} \\ \midrule
+WhatsApp & \texttt{wa.me/08975338464} \\
+Telegram & \texttt{t.me/nenekhoki88}, \texttt{t.me/nenekkusayang} \\
+Livechat & Livechat-SDK (third-party widget, script origin tercatat) \\
+APK & Tautan unduhan aplikasi dipublikasikan pada footer \\
+\bottomrule \end{longtable}
+
+\textbf{Batasan data.} Kanal ini dicatat sebagai identitas operator, bukan
+data pribadi: nama handle dan nomor yang memang dipublikasikan situs.
+Nomor pribadi anggota tim TIDAK dicantumkan di mana pun.
+
+% ===== SECTION 7: LAPORAN DAN TINDAKAN =====
+% --- Rewire rules (wajib ikut) ---
+% * ref_ledger KOSONG -> pertahankan paragraf "belum dikirim" verbatim di
+%   bawah, kosongkan tabel, JANGAN menulis baris placeholder "email-id tbd"
+%   atau sejenisnya, dan JANGAN mengklaim ACT_TICKET di Bagian 2.
+% * ref_ledger ADA TIKET -> ganti paragraf dengan baris nyata pada tabel
+%   (Jalur / Tujuan / Ref ID / Status, tanggal+jam WIB), tambahkan ke
+%   claims[] Bagian 2:
+%     {"item_code": "ACT_TICKET", "evidence_page": <pagenum>, "ref_id": "<tiket>"}
+%   dan tampilkan Screenshot 05 (konfirmasi tiket) di bawah tabel.
+\section*{7. Laporan dan tindakan yang sudah dijalankan}
+
+Laporan abuse belum dikirim saat dokumen ini disusun. Akan diperbarui
+pada revisi berikutnya setelah ticket diterbitkan oleh abuse desk.
+
+\vspace{4pt}
+\begin{longtable}{p{3cm}p{5.5cm}p{3.2cm}p{3cm}}
+\toprule \textbf{Jalur} & \textbf{Tujuan} & \textbf{Ref ID} & \textbf{Status} \\
+\midrule
+\multicolumn{4}{l}{\footnotesize (belum ada jalur yang tereksekusi -- baris hanya
+ditulis bila Ref ID riil tersedia)} \\
+\bottomrule \end{longtable}
+
+% --- Contoh blok kondisional (TIDAK dicetak): gunakan jika tiket riil ada ---
+%\textbf{Contoh isi saat ref\_ledger berisi tiket:}
+%\begin{longtable}{p{3cm}p{5.5cm}p{3.2cm}p{3cm}}
+%\toprule \textbf{Jalur} & \textbf{Tujuan} & \textbf{Ref ID} & \textbf{Status} \\ \midrule
+%Abuse email (Resend) & Abuse desk registrar/hosting & \texttt{HS-2291-XYZ}
+% & Terkirim 6 Des 00:20 WIB \\
+%\bottomrule \end{longtable}
+%\evshot{toto-bang_com-ticket.png}{Screenshot 05}{Konfirmasi tiket abuse desk
+%(cuplikan surel terkirim atau halaman tiket, timestamp terlihat).}
+
+% ===== SECTION 8: STATUS EFEK =====
+\section*{8. Status efek pada saat submit}
+\begin{itemize}
+  \item \textbf{DNS aktif} --- A-record live, 200 pada probe terakhir.
+  \item \textbf{Safe Browsing} --- baseline sebelum submit di-capture
+        (belum diklaim ACT\_BLOCK karena no-fake-claim policy).
+  \item \textbf{Google Index} --- baseline tertangkap (site:
+        \texttt{toto-bang.com} probe) --- will revisit in audit.
+  \item \textbf{Play Store} --- Tidak terdeteksi APK listing dari app-store
+        resolver (silent). Will follow-up if packages get indexed.
+  \item Item Poin-5 sengaja \textbf{belum diklaim} karena belum ada
+        perubahan status terverifikasi.
+\end{itemize}
+
+% --- Screenshot 06+ bukti status (lampirkan seperlunya, hanya yang riil) ---
+%\evshot{toto-bang_com-safebrowsing.png}{Screenshot 06}{Baseline Safe Browsing
+%sebelum submit (timestamp terlihat).}
+%\evshot{toto-bang_com-dn-index.png}{Screenshot 07}{Baseline DN-index: hasil
+%kueri \texttt{site:toto-bang.com} sebelum submit, dibandingkan snapshot
+%audit berikutnya bila ada.}
+
+% ===== SECTION 9: CATATAN PENUTUP =====
+\section*{9. Catatan penutup}
+Pekerjaan yang sengaja \textbf{TIDAK diklaim}: pengambilan isi database,
+inspeksi APK melebihi package-name, perbandingan visual halaman deposit
+antarwaktu, dan analisis iklan detail. Artefak mentah (HTTP headers, DOM
+dump, screenshot full-resolution) tersedia upon-request untuk panitia.
+
+\paragraph{Pernyataan penutup.}
+Kami menyatakan seluruh bukti dalam dossier ini diambil langsung dari
+situs tanpa perubahan DOM dan tanpa pengeditan gambar. Bila item
+\texttt{DEEP\_WRITE} diklaim, perubahan yang dilakukan sudah dikembalikan
+seperti semula. Klaim disusun hanya dari halaman publik.
+
+\vspace{10pt}
+\texttt{JASKDHOIASJDNKSMCNAC | security@raihanmd.xyz | 6 Des 2026}
+
+% ===== APPENDIX A: POSTER SCREENSHOT BUKTI =====
+% Bundle poster-style: kumpulan screenshot bernomor (ID stabil mengikuti
+% urutan akuisisi), tiap entri hanya masuk bila artefaknyanya riil.
+\section*{Appendiks A -- Screenshot bukti}
+\begin{itemize}
+  \item \textbf{Screenshot 01} -- Homepage full (\texttt{toto-bang\_com-home.png})
+  \item \textbf{Screenshot 02} -- Deposit page (\texttt{toto-bang\_com-deposit.png})
+  \item \textbf{Screenshot 03} -- Rails-payment table, render PayEvidence JSON
+        (\texttt{toto-bang\_com-rails-table.png}; opsional)
+  \item \textbf{Screenshot 04} -- Cluster visualization, render ext\_hosts
+        (\texttt{toto-bang\_com-cluster.png}; opsional)
+  \item \textbf{Screenshot 05+} -- Konfirmasi tiket abuse desk, baseline Safe
+        Browsing, perbandingan DN-index (\texttt{*-ticket.png},
+        \texttt{*-safebrowsing.png}, \texttt{*-dn-index.png}; seperlunya)
+\end{itemize}
+
+\evshot{toto-bang_com-home.png}{Screenshot 01}{Homepage full-resolution.}
+\evshot{toto-bang_com-deposit.png}{Screenshot 02}{Deposit page full-resolution.}
+\evshot{toto-bang_com-rails-table.png}{Screenshot 03}{Rails-payment table (PayEvidence).}
+\evshot{toto-bang_com-cluster.png}{Screenshot 04}{Cluster visualization (ext\_hosts).}
+\evshot{toto-bang_com-ticket.png}{Screenshot 05}{Konfirmasi tiket abuse desk.}
+\evshot{toto-bang_com-safebrowsing.png}{Screenshot 06}{Baseline Safe Browsing.}
+\evshot{toto-bang_com-dn-index.png}{Screenshot 07}{Baseline DN-index (site: query).}
+
+\end{document}

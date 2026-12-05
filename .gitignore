@@ -16,3 +16,10 @@ crates/judol-hunter/target/
 *.log
 *.out
 *.tex
+!docs/golden_dossier_template.tex
+
+# Dossier-pdf: keep only .pdf and -claims.json sidecars
+data/dossier-pdf/*.aux
+data/dossier-pdf/*.log
+data/dossier-pdf/*.out
+data/dossier-pdf/*.tex
