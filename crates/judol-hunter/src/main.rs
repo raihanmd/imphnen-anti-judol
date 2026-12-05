@@ -5,6 +5,7 @@ mod db;
 mod export;
 mod hunt;
 mod probe;
+mod qris;
 mod tgminer;
 mod merge_shards;
 mod serve;
@@ -69,6 +70,8 @@ enum Cmd {
         #[arg(long, default_value_t = true)]
         emit_slugs: bool,
     },
+    /// Parse a pasted QRIS EMVCo payload (debug/verification aid)
+    QrisParse { payload: String },
     /// Emit un-enqueued ref_targets as probe-ready lines and mark them enqueued
     SyncTargets,
     /// Union shard DBs into the master DB (canon key identity; master wins)
@@ -240,6 +243,17 @@ async fn main() {
                 Err(e) => { eprintln!("tgmine error: {e}"); std::process::exit(1); }
             }
         }
+
+        Cmd::QrisParse { payload } => match qris::parse(&payload) {
+            Some(q) => {
+                println!("{}", serde_json::to_string_pretty(&q).unwrap_or_default());
+                println!("{}", q.evidence_line());
+            }
+            None => {
+                eprintln!("!not a parsable QRIS payload");
+                std::process::exit(2);
+            }
+        },
 
         Cmd::SyncTargets => {
             let conn = rusqlite::Connection::open(&dbp).expect("db open");
