@@ -5,7 +5,8 @@
 %     Rule: kalau tidak ada data konkret, tidak usah ditulis.
 %   * Penomoran bersih:
 %       1 Ringkasan | 2 claims.json | 3 Bukti aktif | 4 Elemen judi |
-%       5 Klaster | 6 Pembayaran | 6b Identitas/kanal kontak |
+%       5 Klaster | 6 Pembayaran | 6b Laporan ke Xendit |
+%       6c Identitas/kanal kontak |
 %       7 Laporan tindakan | 8 Status efek | 9 Catatan penutup |
 %       Appendix A Screenshot
 %   * Sec. 7 rewired: tanpa tiket -> teks "belum dikirim" verbatim, TANPA
@@ -126,10 +127,14 @@ di dokumen ini dan hasil pengambilan-ulang mandiri di sisi server panitia.
     {"item_code": "EVID_KEYWORD",    "evidence_page": 3},
     {"item_code": "EVID_FINGERPRINT","evidence_page": 3},
     {"item_code": "KLASTER_SIG1",    "evidence_page": 4},
-    {"item_code": "PAY_VA",          "evidence_page": 5, "ref_id": "VA-prefix-8750"},
-    {"item_code": "PAY_VA",          "evidence_page": 5, "ref_id": "VA-prefix-3968"},
     {"item_code": "LINK_ALT",        "evidence_page": 4},
-    {"item_code": "KLASTER_3",       "evidence_page": 4}
+    {"item_code": "KLASTER_3",       "evidence_page": 4},
+    {"item_code": "PAY_QRIS",        "evidence_page": 5, "ref_id": "QRIS-NMID-tbd"},
+    {"item_code": "PAY_BANK",        "evidence_page": 5, "ref_id": "BANK-atns-tbd"},
+    {"item_code": "PAY_VA",          "evidence_page": 5, "ref_id": "VA-prefix-8750",
+                                     "note": "payment-gateway rail -- indirect"},
+    {"item_code": "PAY_VA",          "evidence_page": 5, "ref_id": "VA-prefix-3968",
+                                     "note": "payment-gateway rail -- indirect"}
   ],
   "cluster_claim": [],
   "tools_used": ["judol-hunter (Rust)","curl","chromium --dump-dom",
@@ -185,7 +190,7 @@ Minimal deposit & Judul halaman deposit: Rp 5.000 -- 10.000.000 (range)
 \\
 \bottomrule \end{longtable}
 
-% Kanal kontak dipindah ke Bagian 6b (identitas operator), jangan duplikat di sini.
+% Kanal kontak dipindah ke Bagian 6c (identitas operator), jangan duplikat di sini.
 
 % ===== SECTION 5: KLASTER =====
 \section*{5. Klaster operator (partial disclosure)}
@@ -310,8 +315,50 @@ pembayaran terlihat.}
 \textbf{Catatan:} Password verifikasi disarankan dicek silang dengan
 activity-log member-page (post-register flow on the workstation).
 
-% ===== SECTION 6b: IDENTITAS / KANAL KONTAK OPERATOR =====
-\section*{6b. Identitas / kanal kontak operator}
+% ===== SECTION 6b: LAPORAN KE XENDIT (PAYMENT-GATEWAY ESCALATION) =====
+\section*{6b. Laporan ke Xendit (payment-gateway escalation)}
+Ketika prefix VA/\,Xendit teramati pada rails pembayaran, situs judol
+sedang \emph{menumpang jalur merchant} milik payment gateway tersebut.
+Sebagai penyedia layanan pembayaran berlisensi BI (PJP), Xendit wajib
+melakukan verifikasi KYC terhadap merchant-nya --- termasuk
+submerchant yang memrovision Virtual Account berpola \texttt{8750}.
+Laporan compliance ke Xendit menempatkan tekanan regulasi langsung ke
+entitas yang memegang data KYC merchant, sehingga menjadi jalur
+eskalasi efektif \emph{di samping} (bukan pengganti) laporan ke
+registrar/hosting. Prefix VA dipertahankan sebagai bukti kontekstual
+di Bagian~6; langkah tindakannya adalah laporan di bawah ini.
+
+Email tambahan dikirim ke \texttt{abuse@xendit.co} (dan channel
+support resmi Xendit) dengan template:
+
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+Subject: [Merchant Compliance] Illegal gambling site riding on Xendit VA rails — <domain>
+
+Dear Xendit Trust & Safety,
+
+Our investigation identified an active illegal gambling site operating for the Indonesian market
+(<URL>) that is provisioned through a Virtual Account bearing prefix <PREFIX>.
+Below are publicly-visible evidence:
+
+- Rekening / VA: <number> — <holder>
+- QRIS payload (decoded): NMID <nmid> — <merchant>
+- Snapshot URL: <permalink>
+
+Under UU ITE and PP 12/2021, online gambling is illegal in Indonesia.
+We respectfully request verification of the merchant's KYC records and a
+review/suspension of the offending submerchant under your AUP.
+
+Contact: <team-email>
+\end{lstlisting}
+
+Placeholder terisi dari artefak riil: \texttt{<PREFIX>} dari tabel
+Bagian~6, \texttt{<nmid>}/\texttt{<merchant>} dari parse QRIS (PRIMER),
+\texttt{<permalink>} dari snapshot terarkip. Jangan mengirim email ini
+sebelum prefix VA terkonfirmasi milik Xendit pada \texttt{browser-flow}
+--- rule anti-fabrication yang sama dengan Bagian~7.
+
+% ===== SECTION 6c: IDENTITAS / KANAL KONTAK OPERATOR =====
+\section*{6c. Identitas / kanal kontak operator}
 Kanal terpampang yang menghubungkan seed ke entitas operator
 (hanya yang terlihat publik tanpa login):
 
