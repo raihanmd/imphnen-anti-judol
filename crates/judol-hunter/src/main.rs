@@ -3,6 +3,7 @@ mod abuse;
 mod card;
 mod classify;
 mod db;
+mod deep_pay;
 mod export;
 mod hunt;
 mod probe;
@@ -82,6 +83,12 @@ enum Cmd {
         contact: String,
         #[arg(long, default_value = "./data/abuse_out")]
         out_dir: String,
+    },
+    /// Extract PAY_* rails from a fetched HTML (stdin) — deep-pay extractor
+    PayExtract {
+        /// base URL for resolving relative links in the html
+        #[arg(long)]
+        base: String,
     },
     /// Parse a pasted QRIS EMVCo payload (debug/verification aid)
     QrisParse { payload: String },
@@ -265,6 +272,18 @@ async fn main() {
             match abuse::cmd_lookup_and_compose(&domains, &team, &contact, &out_dir) {
                 Ok(n) => eprintln!("abuse-prep: {n} complaints staged in {out_dir} (review before SMTP send)"),
                 Err(e) => { eprintln!("abuse-prep error: {e}"); std::process::exit(1); }
+            }
+        }
+
+        Cmd::PayExtract { base } => {
+            use std::io::Read;
+            let mut html = String::new();
+            std::io::stdin().read_to_string(&mut html).expect("stdin html");
+            let ev = deep_pay::extract_from_html(&base, &html);
+            println!("{}", serde_json::to_string_pretty(&ev).unwrap_or_default());
+            eprintln!("--- evidence lines:");
+            for l in deep_pay::evidence_lines(&ev) {
+                eprintln!("{l}");
             }
         }
 

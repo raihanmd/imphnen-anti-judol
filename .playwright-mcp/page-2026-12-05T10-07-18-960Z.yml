@@ -1,0 +1,80 @@
+- generic [ref=f9e2]:
+  - generic [ref=f9e3]:
+    - navigation [ref=f9e4]:
+      - generic [ref=f9e5]:
+        - link [ref=f9e6] [cursor=pointer]:
+          - /url: "#"
+          - img "H5" [ref=f9e8]
+        - list [ref=f9e10]:
+          - listitem [ref=f9e11]:
+            - link "HOME" [ref=f9e12] [cursor=pointer]:
+              - /url: Sub_Home.aspx
+          - listitem [ref=f9e13]:
+            - generic [ref=f9e14] [cursor=pointer]: TOGEL
+          - listitem [ref=f9e15]:
+            - link "SPORTSBOOK" [ref=f9e16] [cursor=pointer]:
+              - /url: SelectSportsbook.aspx
+          - listitem [ref=f9e17]:
+            - link "LIVEBALL/DINGDONG" [ref=f9e18] [cursor=pointer]:
+              - /url: SelectLiveBall.aspx
+          - listitem [ref=f9e19]:
+            - link "SLOT" [ref=f9e20] [cursor=pointer]:
+              - /url: SlotHome.aspx
+          - listitem [ref=f9e21]:
+            - link "LIVECASINO" [ref=f9e22] [cursor=pointer]:
+              - /url: SelectCasino.aspx
+          - listitem [ref=f9e23]:
+            - generic [ref=f9e24] [cursor=pointer]: POKER
+          - listitem [ref=f9e25]:
+            - link "PROFILE" [ref=f9e26] [cursor=pointer]:
+              - /url: Sub_PlayerProfile.aspx
+          - listitem [ref=f9e27]:
+            - link "JADWAL TOGEL" [ref=f9e28] [cursor=pointer]:
+              - /url: Sub_jadualtogel.aspx
+          - listitem [ref=f9e29]:
+            - link "DEPOSIT" [ref=f9e30] [cursor=pointer]:
+              - /url: Sub_Deposit.aspx
+      - generic [ref=f9e31]:
+        - generic [ref=f9e32]: zxiwan37
+        - generic [ref=f9e35]:
+          - text: "0"
+          - button [ref=f9e38] [cursor=pointer]
+        - button "SIGN OUT" [ref=f9e42] [cursor=pointer]
+    - generic [ref=f9e43]: Nenektogel4d Telah Hadirkan Banyak Pasaran Togel Online Terpopuler Seperti Togel Singapore, Togel Sidney, Togel Hongkong, Togel Macau Dan Masih Banyak Lainnya. Serta Kini Telah Bisa Deposit Via Qris Otomatis Dengan Minimal Deposit 5000 Ribu Rupiah Saja. Selamat Datang Di Nenektogel4d Situs Togel Online Hari Ini Terlengkap dan Link Slot Online Paling Gacor!
+  - generic [ref=f9e49]:
+    - generic [ref=f9e50]:
+      - generic [ref=f9e51]:
+        - generic [ref=f9e52]: "Username: zxiwan37"
+        - generic [ref=f9e56]:
+          - link "PROMOSI" [ref=f9e58] [cursor=pointer]:
+            - /url: Sub_Promo.aspx
+          - link "DEPOSIT" [ref=f9e60] [cursor=pointer]:
+            - /url: Sub_Deposit.aspx
+          - link "WITHDRAW" [ref=f9e62] [cursor=pointer]:
+            - /url: Sub_Withdraw.aspx
+          - link "TRANSAKSI" [ref=f9e64] [cursor=pointer]:
+            - /url: Sub_Transaction.aspx
+      - generic [ref=f9e65]:
+        - button [ref=f9e67] [cursor=pointer]
+        - link [ref=f9e69] [cursor=pointer]:
+          - /url: SelectSportsbook.aspx
+          - button [ref=f9e70]
+        - link [ref=f9e72] [cursor=pointer]:
+          - /url: SelectLiveBall.aspx
+          - button [ref=f9e73]
+        - link [ref=f9e75] [cursor=pointer]:
+          - /url: SelectCasino.aspx
+          - button [ref=f9e76]
+        - link [ref=f9e78] [cursor=pointer]:
+          - /url: SlotHome.aspx
+          - button [ref=f9e79]
+        - button [ref=f9e81] [cursor=pointer]
+        - link [ref=f9e83] [cursor=pointer]:
+          - /url: SlotHome.aspx?GID=liusi
+          - button [ref=f9e84]
+    - generic [ref=f9e86]:
+      - link "nenekhoki88" [ref=f9e88] [cursor=pointer]:
+        - /url: https://t.me/nenekhoki88
+      - link "628975338464" [ref=f9e92] [cursor=pointer]:
+        - /url: https://api.whatsapp.com/send?phone=628975338464
+  - generic [ref=f9e95]: Copyright © 2019. All rights reserved.
