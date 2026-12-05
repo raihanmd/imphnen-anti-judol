@@ -1,12 +1,14 @@
-# Secrets & runtime artifacts
 .env
-data/
-
-# Rust
-crates/judol-hunter/target/
-
-# OS/editor noise
-.DS_Store
-
-.playwright-mcp/
 data/*.db
+data/raw
+data/log
+.playwright-mcp/
+crates/judol-hunter/target/
+.DS_Store
+# Allowlist public evidence for review:
+!data/dossier/*.pdf
+!data/dossier/*-claims.json
+!data/evidence/*.png
+!data/evidence/*-qris-payload.txt
+!data/confirmed_judol.json
+!data/seed_pool_final.json
