@@ -601,8 +601,40 @@ pub fn build_with_pdf_dir(
         esc(&cluster_id), cluster_total, esc(contact)
     ));
 
+    // Load AI narrative (if `ai-narrate` was pre-run)
+    let narrative_map: Option<std::collections::BTreeMap<String, String>> = {
+        let stem_n = d.canon.split('/').next().unwrap_or("").replace('.', "_");
+        let mut found: Option<std::collections::BTreeMap<String, String>> = None;
+        for candidate_path in [
+            pdf_dir_abs.join(format!("{}-narrative.json", stem_n)),
+            out_dir_abs.join(format!("{}-narrative.json", stem_n)),
+        ] {
+            if let Ok(content) = std::fs::read_to_string(&candidate_path) {
+                if let Ok(m) = serde_json::from_str::<std::collections::BTreeMap<String, String>>(&content) {
+                    if !m.is_empty() { found = Some(m); break; }
+                }
+            }
+        }
+        found
+    };
     // ---------- Ringkasan ----------
     tex.push_str("% %%PG_RINGKASAN%%\n\\section*{Ringkasan}\n");
+    // AI narrative overrides the formulaic paragraph when available
+    if let Some(ai_ringkasan) = narrative_map.as_ref().and_then(|m| m.get("ringkasan")) {
+        tex.push_str(&format!("{}\n\n", esc(ai_ringkasan)));
+    } else {
+        tex.push_str(&format!(
+            "{} - halaman aktif yang kami identifikasi sebagai {} berdasarkan elemen promosi, struktur konten, dan instrumen pembayaran yang terpampang.{} Provenance: {}.\n\n",
+            esc(&d.title),
+            if d.verdict == "judol" { "situs judi daring" } else { "berkaitan judi daring" },
+            {
+                if !d.ext_hosts.is_empty() {
+                    format!(" Halaman memuat tautan/injeksi ke {} host eksternal, {} terkait klaster.", d.ext_hosts.len(), cluster_members_db.len())
+                } else { String::new() }
+            },
+            esc(&d.source)
+        ));
+    }
     tex.push_str(&format!(
         "{} — halaman aktif yang kami identifikasi sebagai {} berdasarkan elemen promosi, struktur konten, dan instrumen pembayaran yang terpampang.{} Provenance: {}.\n\n",
         esc(&d.title),
