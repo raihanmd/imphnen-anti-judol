@@ -343,7 +343,10 @@ async fn main() {
         Cmd::Dossier { seed, team, contact, out_dir, submission_id, evidence_dir } => {
             dossier::ensure_schema(&dbp);
             let sid = submission_id.unwrap_or_else(|| format!("SUB-{}", chrono_now_compact()));
-            match dossier::build(&dbp, &seed, &team, &contact, Path::new(&out_dir), &sid, Path::new(&evidence_dir)) {
+            let tools_used: Vec<&str> = vec!["judol-hunter (Rust, static+browser pipeline)", "curl", "crt.sh", "searxng (dork engine)", "chromium --dump-dom"];
+            let ai_str = std::env::var("JUDOL_AI_USED").unwrap_or_else(|_| "glm-uncen (harness) — ganti ke deepseek/deepseek-v4.1-flash:uncensored via api.netra.sh saat key aktif".into());
+            let ai_used: Vec<&str> = vec![ai_str.as_str()];
+            match dossier::build(&dbp, &seed, &team, &contact, Path::new(&out_dir), &sid, Path::new(&evidence_dir), &tools_used, &ai_used) {
                 Ok(pdf) => eprintln!("dossier: {} built", pdf.display()),
                 Err(e) => { eprintln!("dossier error: {e}"); std::process::exit(1); }
             }

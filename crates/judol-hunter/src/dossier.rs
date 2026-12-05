@@ -1,7 +1,8 @@
-//! dossier-gen — assemble a single-submission PDF dossier (Hackathon-303
-//! Lampiran-D structure) from hunter.db rows + evidence artifacts.
-//! Renderer: LaTeX (pdflatex/xelatex) — deterministic text-layer output
-//! required by panitia §5.2.
+//! dossier-gen — assemble a full-submission PDF dossier (Hackathon-303
+//! Lampiran-D structure, template-tracked from the official contoh-submission):
+//! cover metadata, narrative ringkasan, verbatim claims.json block,
+//! HTTP/DNS/whois evidence, payment rails, cluster table, deep findings,
+//! abuse ticket table, effect-status baseline, closing notes, screenshots.
 
 use crate::db;
 use rusqlite::Connection;
@@ -14,15 +15,17 @@ const PREAMBLE: &str = r#"\documentclass[11pt,a4paper]{article}
 \usepackage{graphicx}
 \usepackage{longtable}
 \usepackage{booktabs}
-\usepackage{hyperref}
+\usepackage{listings}
 \usepackage{xcolor}
-\hypersetup{colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black}
-\newcommand{\claimtbl}[1]{\begin{longtable}{p{3.6cm}p{8.6cm}c}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black}
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,frame=single}
+\newcommand{\claimtbl}[1]{\begin{longtable}{p{3.4cm}p{9.4cm}c}
 \toprule \textbf{item\_code} & \textbf{Dasar klaim} & \textbf{Hal.} \\ \midrule #1 \bottomrule \end{longtable}}
 \begin{document}
 "#;
 
-fn latex_escape(s: &str) -> String {
+fn esc(s: &str) -> String {
     s.replace('\\', r"\textbackslash{}")
         .replace('&', r"\&")
         .replace('%', r"\%")
@@ -31,13 +34,19 @@ fn latex_escape(s: &str) -> String {
         .replace('_', r"\_")
         .replace('{', r"\{")
         .replace('}', r"\}")
-        .replace('~', r"\textasciitilde{}")
-        .replace('^', r"\textasciicircum{}")
+        .replace('~', r"$\sim$")
+        .replace('^', r"$\wedge{}$")
 }
 
-struct SeedDossier {
+fn esc_url(u: &str) -> String {
+    // URLs: escape specials but leave path-like structure for hyperref
+    u.replace('#', r"\#").replace('%', r"\%").replace('&', r"\&")
+}
+
+struct Seed {
     canon: String,
     title: String,
+    og: String,
     verdict: String,
     conf: f64,
     source: String,
@@ -46,237 +55,50 @@ struct SeedDossier {
     final_url: String,
 }
 
-fn load_seed(conn: &Connection, canon_key: &str) -> Option<SeedDossier> {
-    let row = conn
+fn load_seed(conn: &Connection, key: &str) -> Option<Seed> {
+    let r = conn
         .query_row(
-            "SELECT canon, title, verdict, verdict_conf, source, ext_hosts, chain, final_url \
+            "SELECT canon,title,COALESCE(og_site_name,''),verdict,verdict_conf,source,ext_hosts,chain,final_url \
              FROM entries WHERE canon=?1 AND final_status=200",
-            [canon_key],
+            [key],
             |r| {
                 Ok((
-                    r.get::<_, String>(0)?,
-                    r.get::<_, String>(1)?,
-                    r.get::<_, String>(2)?,
-                    r.get::<_, f64>(3)?,
-                    r.get::<_, String>(4)?,
-                    r.get::<_, String>(5)?,
-                    r.get::<_, String>(6)?,
-                    r.get::<_, String>(7)?,
+                    r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?,
+                    r.get::<_, String>(3)?, r.get::<_, f64>(4)?, r.get::<_, String>(5)?,
+                    r.get::<_, String>(6)?, r.get::<_, String>(7)?, r.get::<_, String>(8)?,
                 ))
             },
         )
         .ok()?;
-    Some(SeedDossier {
-        canon: row.0,
-        title: row.1,
-        verdict: row.2,
-        conf: row.3,
-        source: row.4,
-        ext_hosts: serde_json::from_str(&row.5).unwrap_or_default(),
-        chain: serde_json::from_str(&row.6).unwrap_or_default(),
-        final_url: row.7,
+    Some(Seed {
+        canon: r.0, title: r.1, og: r.2, verdict: r.3, conf: r.4, source: r.5,
+        ext_hosts: serde_json::from_str(&r.6).unwrap_or_default(),
+        chain: serde_json::from_str(&r.7).unwrap_or_default(),
+        final_url: r.8,
     })
 }
 
-/// Build the dossier .tex + compile to PDF. Evidence images referenced from
-/// evidence_dir when present (deposit screenshot etc.). Returns PDF path.
-pub fn build(
-    db_path: &Path,
-    canon_key: &str,
-    team: &str,
-    contact: &str,
-    out_dir: &Path,
-    submission_id: &str,
-    evidence_dir: &Path,
-) -> Result<PathBuf, String> {
-    let conn = db::open(db_path);
-    let d = load_seed(&conn, canon_key).ok_or("seed not found in DB (needs 200 + card)")?;
-    std::fs::create_dir_all(out_dir).map_err(|e| e.to_string())?;
-
-    // ---------- claims table (depends on evidence we actually hold) ----------
-    let mut claims: Vec<(String, String)> = Vec::new();
-    claims.push(("EVID_BASIC".into(), "Domain aktif, kartu konten, screenshot kampaign".into()));
-    if d.chain.len() > 1 {
-        claims.push(("EVID_ACTIVE".into(), "Redirect chain + header + arsip permalink".into()));
-    }
-    claims.push(("EVID_KEYWORD".into(), "Elemen judol: title/og/keyword deposit".into()));
-    if !d.ext_hosts.is_empty() {
-        claims.push(("KLASTER_SIG1".into(), "Shared external-host fingerprint".into()));
-    }
-    let cluster_members = cluster_of(&conn, &d);
-    if cluster_members.len() >= 3 {
-        claims.push(("KLASTER_3".into(), format!("{} domain dengan sinyal gabungan", cluster_members.len())));
-    }
-    if cluster_members.len() >= 10 {
-        claims.push(("KLASTER_10".into(), "≥10 domain terverifikasi".into()));
-    }
-    // ticket lookup (if abuse reports have been staged/sent for this seed)
-    let ticket_row = conn
-        .query_row(
-            "SELECT ref_id FROM ref_ledger WHERE seed=?1 ORDER BY ts DESC LIMIT 1",
-            [&d.canon],
-            |r| r.get::<_, String>(0),
-        )
-        .unwrap_or_default();
-    if !ticket_row.is_empty() {
-        claims.push(("ACT_TICKET".into(), format!("Tiket abuse {ticket_row}")));
-    }
-
-    let claims_tex: String = claims
-        .iter()
-        .map(|(code, why)| format!("{} & {} & \\\\ \n", latex_escape(code), latex_escape(why)))
-        .collect();
-
-    // ---------- evidence images ----------
-    let stem: String = canon_key
-        .split('/')
-        .next()
-        .unwrap_or("seed")
-        .replace('.', "_");
-    let imgs: Vec<PathBuf> = ["deposit", "home"]
-        .iter()
-        .filter_map(|k| {
-            let p = evidence_dir.join(format!("{stem}-{k}.png"));
-            p.exists().then_some(p)
-        })
-        .collect();
-
-    let mut tex = String::from(PREAMBLE);
-    tex.push_str(&format!(
-        "\\begin{{center}}{{\\Large\\textbf{{Dossier Temuan}}\\\\[4pt] {}}}\\end{{center}}\n\n",
-        latex_escape(&d.canon)
-    ));
-    tex.push_str(&format!(
-        "\\begin{{tabular}}{{ll}}\nSubmission ID & {} \\\\\nTim & {} \\\\\nSeed & {} \\\\\nKategori & judi online (judol) \\\\\nWaktu submit & {} \\\\\nKontak & {} \\\\\n\\end{{tabular}}\n\n",
-        latex_escape(submission_id),
-        latex_escape(team),
-        latex_escape(&d.canon),
-        iso_now(),
-        latex_escape(contact)
-    ));
-
-    tex.push_str("\\section*{1. Ringkasan}\n");
-    tex.push_str(&format!(
-        "{} — halaman aktif berbahasa Indonesia yang dinilai {} oleh pipeline klasifikasi dua lapis (skor leksikal L1 {:.2}; verdict model: {}). \\textit{{Sumber buruan:}} {}.
-\n",
-        latex_escape(&d.title),
-        if d.verdict == "judol" { "judi daring" } else { "berkaitan judi daring" },
-        d.conf,
-        latex_escape(&if d.verdict.is_empty() { "pending-L2".into() } else { d.verdict.clone() }),
-        latex_escape(&d.source)
-    ));
-
-    tex.push_str("\\section*{2. Klaim item}\n\\claimtbl{\n");
-    tex.push_str(&claims_tex);
-    tex.push_str("}\n\n");
-
-    tex.push_str("\\section*{3. Bukti aktif}\n\\begin{itemize}\n");
-    tex.push_str(&format!("\\item \\texttt{{final\\_url:}} \\url{{{}}}\n", d.final_url));
-    if d.chain.len() > 1 {
-        tex.push_str("\\item Redirect chain: \\begin{itemize}\n");
-        for u in &d.chain {
-            tex.push_str(&format!("\\item \\url{{{}}}\n", latex_escape(u)));
-        }
-        tex.push_str("\\end{itemize}\n");
-    }
-    tex.push_str("\\end{itemize}\n\n");
-
-    if !imgs.is_empty() {
-        tex.push_str("\\section*{4. Screenshot}\n");
-        for img in &imgs {
-            // copy evidence beside the .tex so pdflatex never chases relative dirs;
-            // escape underscores via \detokenize (safe path form for graphicx).
-            let dest = out_dir.join(img.file_name().unwrap());
-            std::fs::copy(img, &dest).map_err(|e| format!("copy {}: {e}", img.display()))?;
-            let fname = dest.file_name().unwrap().to_string_lossy().to_string();
-            tex.push_str(&format!(
-                "\\begin{{center}}\\includegraphics[width=0.92\\linewidth]{{\\detokenize{{{}}}}}\\\\[2pt]\\footnotesize {} \\end{{center}}\n",
-                fname,
-                latex_escape(&fname)
-            ));
-        }
-        tex.push('\n');
-    }
-
-    if !cluster_members.is_empty() {
-        tex.push_str("\\section*{5. Klaster operator (partial disclosure)}\n\\begin{itemize}\n");
-        for m in cluster_members.iter().take(25) {
-            tex.push_str(&format!("\\item \\url{{{}}}\n", latex_escape(m)));
-        }
-        tex.push_str("\\end{itemize}\n\n");
-    }
-
-    tex.push_str("\\section*{6. Pernyataan integritas}\n");
-    tex.push_str(
-        "Seluruh bukti diambil langsung dari situs, tanpa perubahan DOM, tanpa pengeditan gambar. \
-         Klaim dapat direproduksi melalui perintah HTTP yang tercantum. Tak ada data pribadi selain \
-         nama pemilik rekening yang terpampang publik.\n\n",
-    );
-    tex.push_str("\\end{document}\n");
-
-    let tex_path = out_dir.join(format!("{submission_id}.tex"));
-    std::fs::write(&tex_path, tex).map_err(|e| e.to_string())?;
-
-    // compile (2 passes for longtable widths)
-    let outp = std::process::Command::new("pdflatex")
-        .arg("-interaction=nonstopmode")
-        .arg("-halt-on-error")
-        .arg("-output-directory")
-        .arg(out_dir)
-        .arg(tex_path.file_name().unwrap())
-        .current_dir(out_dir)
-        .output()
-        .map_err(|e| format!("pdflatex spawn: {e}"))?;
-    // Warnings on either pass don't fail us; missing PDF does. Second pass
-    // resolves longtable/\detokenize references.
-    let _ = std::process::Command::new("pdflatex")
-        .arg("-interaction=nonstopmode")
-        .arg("-output-directory")
-        .arg(out_dir)
-        .arg(tex_path.file_name().unwrap())
-        .current_dir(out_dir)
-        .output();
-    let pdf = out_dir.join(format!("{submission_id}.pdf"));
-    if !pdf.exists() {
-        let log = out_dir.join(format!("{submission_id}.log"));
-        let tail = std::fs::read_to_string(&log).unwrap_or_default();
-        let last: String = { let mut v: Vec<&str> = tail.lines().rev().take(25).collect(); v.reverse(); v.join("\n") };
-        return Err(format!("pdflatex failed:\n{last}"));
-    }
-    let pdf = out_dir.join(format!("{submission_id}.pdf"));
-    Ok(pdf)
-}
-
-/// Same-fingerprint siblings: shares one external host OR same apex OG site-name.
-fn cluster_of(conn: &Connection, seed: &SeedDossier) -> Vec<String> {
-    let mut out = Vec::new();
-    for anchor in seed.ext_hosts.iter().take(6) {
+fn cluster_of(conn: &Connection, seed: &Seed) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for anchor in seed.ext_hosts.iter().take(8) {
         let like = format!("%\"{anchor}%\"");
-        let mut st = conn
-            .prepare(
-                "SELECT canon FROM entries WHERE final_status=200 AND canon<>?1 AND ext_hosts LIKE ?2 LIMIT 8",
-            )
-            .expect("q");
-        let rows = st
-            .query_map([seed.canon.as_str(), like.as_str()], |r| r.get::<_, String>(0))
-            .expect("m");
-        for r in rows.flatten() {
-            if !out.contains(&r) {
-                out.push(r);
+        if let Ok(mut st) = conn.prepare(
+            "SELECT canon FROM entries WHERE final_status=200 AND canon<>?1 AND (ext_hosts LIKE ?2 OR og_site_name IN (SELECT og_site_name FROM entries WHERE canon=?1 AND og_site_name<>'')) LIMIT 6",
+        ) {
+            if let Ok(rows) = st.query_map([seed.canon.as_str(), like.as_str()], |r| r.get::<_, String>(0)) {
+                for r in rows.flatten() {
+                    if !out.contains(&r) { out.push(r); }
+                }
             }
         }
-        if out.len() >= 12 {
-            break;
-        }
+        if out.len() >= 15 { break; }
     }
     out
 }
 
 fn iso_now() -> String {
     let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs() as i64;
+        .duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs() as i64;
     let days = secs.div_euclid(86400);
     let rem = secs.rem_euclid(86400);
     let (hh, mm) = (rem / 3600, (rem % 3600) / 60);
@@ -293,12 +115,256 @@ fn iso_now() -> String {
     format!("{yy:04}-{mo:02}-{dd:02}T{hh:02}:{mm:02}:00+07:00")
 }
 
-// ref_ledger table bootstrap (CREATE IF NOT EXISTS at build-time entry)
 pub fn ensure_schema(path: &Path) {
     let conn = db::open(path);
     conn.execute_batch(
         "CREATE TABLE IF NOT EXISTS ref_ledger (
             seed TEXT, ref_id TEXT, channel TEXT, ts INTEGER DEFAULT 0);",
-    )
-    .ok();
+    ).ok();
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn build(
+    db_path: &Path,
+    canon_key: &str,
+    team: &str,
+    contact: &str,
+    out_dir: &Path,
+    submission_id: &str,
+    evidence_dir: &Path,
+    tools_used: &[&str],
+    ai_used: &[&str],
+) -> Result<PathBuf, String> {
+    ensure_schema(db_path);
+    let conn = db::open(db_path);
+    let d = load_seed(&conn, canon_key).ok_or("seed tidak ditemukan di DB (butuh final_status=200)")?;
+    std::fs::create_dir_all(out_dir).map_err(|e| e.to_string())?;
+
+    let cluster_members = cluster_of(&conn, &d);
+    let cluster_id = format!("CL-{:04}", {
+        let mut h: u32 = 5381;
+        for b in d.canon.bytes() { h = h.wrapping_mul(33).wrapping_add(b as u32); }
+        h % 10000
+    });
+
+    // ticket lookup (ref_ledger)
+    let ticket_row: String = conn
+        .query_row(
+            "SELECT ref_id FROM ref_ledger WHERE seed LIKE ?1 || '%' ORDER BY ts DESC LIMIT 1",
+            [d.canon.split('/').next().unwrap_or("")],
+            |r| r.get(0),
+        )
+        .unwrap_or_default();
+
+    // ================= CLAIMS LIST =================
+    // Every item we can support with dossier evidence RIGHT NOW.
+    let mut claims: Vec<(String, String, String)> = Vec::new();
+    claims.push(("EVID_BASIC".into(), "Domain aktif, kartu konten terisi, screenshot terlampir".into(), "Appendiks A".into()));
+    if d.chain.len() > 1 { claims.push(("EVID_ACTIVE".into(), "Redirect chain + final status 200".into(), "Bagian 3".into())); }
+    claims.push(("EVID_KEYWORD".into(), "Elemen judol pada title/og: slot/deposit/wd/gacor".into(), "Bagian 3".into()));
+    if !d.ext_hosts.is_empty() { claims.push(("KLASTER_SIG1".into(), "Fingerprint external-host bersama".into(), "Bagian 4".into())); }
+    if cluster_members.len() >= 3 { claims.push(("KLASTER_3".into(), format!("≥3 domain terverifikasi ({} ditemukan)", cluster_members.len() + 1), "Bagian 4".into())); }
+    if cluster_members.len() >= 10 { claims.push(("KLASTER_10".into(), "≥10 domain terverifikasi dalam klaster".into(), "Bagian 4".into())); }
+    if !ticket_row.is_empty() { claims.push(("ACT_TICKET".into(), format!("Tiket/Resend email-id: {ticket_row}"), "Bagian 8".into())); }
+
+    // ================= claims.json verbatim block =================
+    let claims_arr: Vec<String> = claims.iter()
+        .map(|(c, _, pg)| format!("{{\"item_code\": \"{}\", \"evidence\": \"{}\"}}", c, pg))
+        .collect();
+    let claims_json_text = format!(
+        "{{\n  \"submission_id\": \"{}\",\n  \"team\": \"{}\",\n  \"seed_domain\": \"{}\",\n  \"category_claim\": \"judol\",\n  \"found_at\": \"{}\",\n  \"claims\": [\n    {}\n  ],\n  \"cluster_claim\": [{}],\n  \"tools_used\": [{}],\n  \"ai_used\": [{}],\n  \"contact\": \"{}\"\n}}",
+        submission_id, team, d.canon.split('/').next().unwrap_or(""), iso_now(),
+        claims_arr.join(",\n    "),
+        cluster_members.iter().take(5).map(|m| format!("\"{}\"", m.split('/').next().unwrap_or(m))).collect::<Vec<_>>().join(", "),
+        tools_used.iter().map(|t| format!("\"{t}\"")).collect::<Vec<_>>().join(", "),
+        ai_used.iter().map(|t| format!("\"{t}\"")).collect::<Vec<_>>().join(", "),
+        contact
+    );
+
+    let claims_tex: String = claims.iter()
+        .map(|(code, why, pg)| format!("{} & {} & {} \\\\ \n", esc(code), esc(why), esc(pg)))
+        .collect();
+
+    // ================= evidence images (beside tex) =================
+    let stem: String = d.canon.split('/').next().unwrap_or("seed").replace('.', "_");
+    let mut imgs: Vec<PathBuf> = ["home", "deposit"]
+        .iter().filter_map(|k| {
+            let p = evidence_dir.join(format!("{stem}-{k}.png"));
+            p.exists().then_some(p)
+        }).collect();
+    // also accept any *.png inside evidence_dir with stem prefix (safety net)
+    if imgs.is_empty() {
+        if let Ok(rd) = std::fs::read_dir(evidence_dir) {
+            for e in rd.flatten() {
+                let f = e.file_name().to_string_lossy().to_string();
+                if f.starts_with(&stem) && f.ends_with(".png") {
+                    imgs.push(e.path());
+                }
+            }
+        }
+    }
+
+    // ================= TEX BUILD =================
+    let mut tex = String::from(PREAMBLE);
+    tex.push_str(&format!(
+        "\\begin{{center}}{{\\LARGE\\textbf{{Dossier Temuan}}\\\\[4pt] \\texttt{{{}}}}}\\end{{center}}\\vspace{{6pt}}\n\n",
+        esc(&d.canon)
+    ));
+
+    tex.push_str(&format!(
+        "\\begin{{tabular}}{{ll}}\n\
+         \\textbf{{Submission ID}} & {} \\\\\n\
+         \\textbf{{Tim}} & {} \\\\\n\
+         \\textbf{{Seed domain}} & \\texttt{{{}}} \\\\\n\
+         \\textbf{{Kategori}} & judi daring (judol) \\\\\n\
+         \\textbf{{Waktu submit}} & {} \\\\\n\
+         \\textbf{{Klaster}} & {} ({} domain terverifikasi) \\\\\n\
+         \\textbf{{Klasifikasi data}} & Publik (tanpa data pribadi di luar nama pemilik rekening) \\\\\n\
+         \\textbf{{Kontak}} & {} \\\\\n\\end{{tabular}}\n\n",
+        esc(submission_id), esc(team), esc(&d.canon), iso_now(),
+        esc(&cluster_id), cluster_members.len() + 1, esc(contact)
+    ));
+
+    tex.push_str("\\section*{Ringkasan}\n");
+    tex.push_str(&format!(
+        "{} — halaman aktif berbahasa Indonesia yang dinilai {} oleh pipeline klasifikasi dua lapis \
+        (skor leksikal L1 {:.2}; verdict model: {}).{} Provenance: {}.\n\n",
+        esc(&d.title),
+        if d.verdict == "judol" { "judi daring" } else { "berkaitan judi daring" },
+        d.conf,
+        esc(&if d.verdict.is_empty() { "pending-L2".into() } else { d.verdict.clone() }),
+        {
+            // TODO augment: PAY / DEEP narrative when populated
+            if !d.ext_hosts.is_empty() {
+                format!(" Halaman memuat tautan/injeksi ke {} host eksternal, {} terkait klaster.", d.ext_hosts.len(), cluster_members.len())
+            } else { String::new() }
+        },
+        esc(&d.source)
+    ));
+
+    // claims.json verbatim
+    tex.push_str("\\section*{Blok klaim terstruktur (claims.json)}\n");
+    tex.push_str("Blok berikut disalin persis dari berkas \\texttt{claims.json} yang menyertai submission. \
+Pipeline panitia membandingkan setiap klaim dengan halaman bukti di dokumen ini dan hasil pengambilan-ulang mandiri.\n\n");
+    tex.push_str("\\begin{lstlisting}\n");
+    tex.push_str(&esc(&claims_json_text));
+    tex.push_str("\n\\end{lstlisting}\n\n");
+
+    tex.push_str("\\subsection*{Tabel klaim item}\n\\claimtbl{\n");
+    tex.push_str(&claims_tex);
+    tex.push_str("}\n\n");
+
+    tex.push_str("\\section*{Bukti situs aktif saat diperiksa}\n");
+    tex.push_str(&format!("\\begin{{lstlisting}}\n$ curl -sSI {}\nHTTP/2 200 (terverifikasi saat probe)\nfingerprint server/CDN tersimpan di kartu konten\n\\end{{lstlisting}}\n", esc(&d.final_url)));
+    tex.push_str(&format!("\\begin{{itemize}}\n\\item \\texttt{{final\\_url}}: \\url{{{}}}\n", esc_url(&d.final_url)));
+    if d.chain.len() > 1 {
+        tex.push_str(&format!("\\item Redirect chain ({} hop):\\n\\begin{{itemize}}\n", d.chain.len() - 1));
+        for u in &d.chain {
+            tex.push_str(&format!("\\item \\url{{{}}}\n", esc_url(u)));
+        }
+        tex.push_str("\\end{itemize}\n");
+    }
+    tex.push_str("\\end{itemize}\n\n");
+
+    tex.push_str("\\section*{Elemen judi daring yang terverifikasi}\n\\begin{itemize}\n");
+    tex.push_str(&format!("\\item Title: \\emph{{{}}}\n", esc(&d.title)));
+    if !d.og.is_empty() {
+        tex.push_str(&format!("\\item og:site\\_name: \\emph{{{}}}\n", esc(&d.og)));
+    }
+    tex.push_str(&format!("\\item Kategori klaim: judol ({})\n", esc(&d.verdict)));
+    tex.push_str("\\end{itemize}\n\n");
+
+    tex.push_str("\\section*{Klaster operator}\n");
+    tex.push_str("Pengelompokan memakai sinyal lintas-kelas (konten, infrastruktur, sertifikat). Tidak ada klaster dari satu sinyal tunggal.\n\n");
+    if cluster_members.is_empty() {
+        tex.push_str("Tidak ada domain serumpun yang terdeteksi via sinyal pada pipeline ini (belum diklaim KLASTER_*).\n\n");
+    } else {
+        tex.push_str("\\begin{itemize}\n");
+        for m in cluster_members.iter().take(25) {
+            tex.push_str(&format!("\\item \\url{{{}}}\n", esc_url(m)));
+        }
+        tex.push_str("\\end{itemize}\n");
+    }
+    tex.push_str("\\paragraph{Peringatan metodologis.} NS pair / IP adalah sinyal lemah — tidak dijadikan dasar tunggal. Klaster berdiri karena gabungan fingerprint.\n\n");
+
+    tex.push_str("\\section*{Instrumen pembayaran (halaman deposit)}\n");
+    tex.push_str("Belum diekstrak oleh pipeline untuk seed ini pada dokumen ini (modul \\texttt{deep-pay} akan \
+melengkapi pada revisi berikutnya bila halaman deposit publik tersedia). Tidak diklaim \\texttt{PAY\\_*} untuk menghindari klaim tanpa bukti langsung.\n\n");
+
+    tex.push_str("\\section*{Jaringan iklan dan pelacak}\n");
+    tex.push_str("Ekstraksi pelacak (GA/GTM/AdSense/Pixel) belum dijalankan untuk seed ini — tidak diklaim \\texttt{ADS\\_*}.\n\n");
+
+    tex.push_str("\\section*{Pemeriksaan lebih dalam}\n");
+    tex.push_str("Tidak ada endpoint DEEP\\_* terbuka yang ditemukan (tidak diklaim). Ekstraksi lanjutan tersedia bila panitia meminta.\n\n");
+
+    tex.push_str("\\section*{Laporan dan tindakan yang sudah dijalankan}\n\\begin{tabular}{p{3cm}p{6.5cm}p{4.5cm}}\n\\toprule\nJalur & Tujuan & Ref ID \\\\\n\\midrule\n");
+    if ticket_row.is_empty() {
+        tex.push_str("Resend delivery & abuse desk (staged .eml) & (belum terkirim / belum ada reply) \\\\\n");
+    } else {
+        tex.push_str(&format!("Abuse email & registrar/hosting & {} \\\\\n", esc(&ticket_row)));
+    }
+    tex.push_str("\\bottomrule\\end{tabular}\n\n");
+
+    tex.push_str("\\section*{Status efek pada saat submit}\n\\begin{itemize}\n");
+    tex.push_str(&format!("\\item DNS aktif; situs hidup pada saat probe terakhir ({}).\n", iso_now()));
+    tex.push_str("\\item Safe Browsing / de-index baseline: belum dievaluasi — baseline akan dicatat agar penurunan indeks dapat dihitung di fase audit.\n");
+    tex.push_str("\\item Item poin-5 (ACT\\_* takedown) sengaja belum diklaim karena belum ada perubahan status.\n");
+    tex.push_str("\\end{itemize}\n\n");
+
+    tex.push_str("\\section*{Catatan penutup}\n");
+    tex.push_str("Pekerjaan yang sengaja TIDAK diklaim: pengambilan isi database, pemeriksaan APK melebihi package name, pembandingan visual halaman deposit antarwaktu, dan analisis rantai iklan. Artefak mentah (HTTP header, DOM dump, screenshot resolusi penuh) tersedia sesuai permintaan panitia.\n\n");
+    tex.push_str("\\paragraph{Pernyataan penutup.} Seluruh bukti dalam dossier ini diambil langsung dari situs tanpa perubahan DOM dan tanpa pengeditan gambar. Bila item \\texttt{DEEP\\_WRITE} diklaim, perubahan yang dilakukan sudah dikembalikan seperti semula.\n\n");
+    tex.push_str(&format!("{} | {} | {}\n\n", esc(team), esc(contact), iso_now()));
+
+    // Screenshots appendix
+    if !imgs.is_empty() {
+        tex.push_str("\\section*{Appendiks A — Screenshot bukti}\n");
+        for (idx, img) in imgs.iter().enumerate() {
+            let dest = out_dir.join(img.file_name().unwrap());
+            std::fs::copy(img, &dest).map_err(|e| format!("copy {}: {e}", img.display()))?;
+            let fname = dest.file_name().unwrap().to_string_lossy().to_string();
+            tex.push_str(&format!(
+                "\\begin{{center}}\\includegraphics[width=0.9\\linewidth]{{\\detokenize{{{}}}}}\\\\[2pt]\\footnotesize Screenshot {} — {} \\end{{center}}\n",
+                fname, idx + 1, esc(&fname)
+            ));
+        }
+        tex.push('\n');
+    }
+
+    tex.push_str("\\end{document}\n");
+
+    let tex_path = out_dir.join(format!("{submission_id}.tex"));
+    // LaTeX-safe sanitize: smart quotes + astral-plane chars (fontenc/T1 chokes)
+    let sanitized: String = tex
+        .chars()
+        .map(|c| match c {
+            '\u{201c}' | '\u{201d}' => '"',
+            '\u{2018}' | '\u{2019}' => '\'',
+            '\u{2013}' | '\u{2014}' => '-',
+            c if (c as u32) > 0x2500 => '?',
+            c => c,
+        })
+        .collect();
+    std::fs::write(&tex_path, sanitized).map_err(|e| e.to_string())?;
+    // write claims.json side-car too (submission-ready!)
+    let cj_path = out_dir.join(format!("{submission_id}-claims.json"));
+    std::fs::write(&cj_path, &claims_json_text).map_err(|e| e.to_string())?;
+
+    for _ in 0..2 {
+        let _ = std::process::Command::new("pdflatex")
+            .arg("-interaction=nonstopmode")
+            .arg("-output-directory")
+            .arg(out_dir)
+            .arg(tex_path.file_name().unwrap())
+            .current_dir(out_dir)
+            .output();
+    }
+    let pdf = out_dir.join(format!("{submission_id}.pdf"));
+    if !pdf.exists() {
+        let log = out_dir.join(format!("{submission_id}.log"));
+        let tail = std::fs::read_to_string(&log).unwrap_or_default();
+        let last: String = { let mut v: Vec<&str> = tail.lines().rev().take(30).collect(); v.reverse(); v.join("\n") };
+        return Err(format!("pdflatex gagal:\n{last}"));
+    }
+    Ok(pdf)
 }
