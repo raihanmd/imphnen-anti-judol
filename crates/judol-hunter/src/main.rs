@@ -7,6 +7,7 @@ mod db;
 mod dossier;
 mod inbound;
 mod deep_pay;
+mod exposure;
 mod export;
 mod hunt;
 mod probe;
@@ -138,6 +139,12 @@ enum Cmd {
     InboundHook {
         #[arg(long, default_value = "0.0.0.0:8799")]
         addr: String,
+    },
+    /// DEEP_* exposure scan: scan common exposed paths for evidence (GET-only)
+    ExposureScan {
+        seed: String,
+        #[arg(long, default_value_t = 10)]
+        concurrency: usize,
     },
     /// Hunt rails for a seed: DB-cached text OR live GET; persist claim JSON
     HuntRails {
@@ -290,6 +297,34 @@ async fn main() {
                 Ok(n) => eprintln!("abuse-prep: {n} complaints staged in {out_dir} (review before SMTP send)"),
                 Err(e) => { eprintln!("abuse-prep error: {e}"); std::process::exit(1); }
             }
+        }
+
+        Cmd::ExposureScan { seed, concurrency } => {
+            let host = canon::canonical(&seed).unwrap_or_else(|| seed.clone());
+            let host = host.split('/').next().unwrap_or(&host).to_string();
+            let base = if seed.starts_with("http") { seed.clone() } else { format!("https://{host}") };
+            let client = reqwest::Client::builder()
+                .timeout(std::time::Duration::from_secs(12))
+                .user_agent("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36")
+                .redirect(reqwest::redirect::Policy::limited(5))
+                .build().expect("client");
+            eprintln!("exposure-scan [{host}] — {} candidate paths (passive GET only)", exposure::CANDIDATES.len());
+            let hits = exposure::scan(&base, &client, concurrency).await;
+            let items = exposure::items_from_hits(&hits);
+            println!("{{\"host\":\"{host}\",\"hits\":[");
+            for (i, h) in hits.iter().enumerate() {
+                let comma = if i+1<hits.len() {","} else {""};
+                println!("  {{\"path\":\"{}\",\"kind\":\"{}\",\"status\":{},\"size\":{},\"keys\":{}}}{}",
+                    h.path, h.kind, h.status, h.size,
+                    serde_json::to_string(&h.sensitive_keys).unwrap_or_default(), comma);
+            }
+            println!("],\"items\":[");
+            for (i, (code, pt, why)) in items.iter().enumerate() {
+                let comma = if i+1<items.len() {","} else {""};
+                println!("  {{\"item_code\":\"{}\",\"points\":{},\"why\":\"{}\"}}{}", code, pt, why.replace('"',"'"), comma);
+            }
+            println!("]}}");
+            eprintln!("exposure-scan done: {} hits, {} claims worth {} pts", hits.len(), items.len(), items.iter().map(|i| i.1).sum::<u32>());
         }
 
         Cmd::HuntRails { seed, live } => {

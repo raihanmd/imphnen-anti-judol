@@ -101,3 +101,16 @@ LLM endpoint: env `JUDOL_LLM_BASE_URL`, `JUDOL_LLM_API_KEY`, `JUDOL_LLM_MODEL`
 
 VM 4 CPU / 8 GB RAM: prober concurrency 200–250, sequential SQLite writes after
 network fan-out, headless browser capped at 2 tabs for JS-gated candidates.
+
+## Increment-5 field lesson (2026-12-05)
+
+Exposure-probe on 9 judol apex domains revealed:
+- `.env`, `.git`, `backup.sql`, `phpmyadmin` — all guarded (403 / SPA fallback)
+- Modern judol stack = Cloudflare + nginx hardening, minimal server leakage
+- Passive Tier-A DEEP_* scan yields 0 hits on most modern sites
+- Investment priority shifted: fanout-chain mining (sites publish multiple
+  mirrors + payment rails on LOGIN-GATED page) + ACT_* abuse tickets, since
+  DEEP_* is a nice-to-have, not a reliable points-stream.
+
+The `exposure-scan` subcommand remains available and works on older / mis-
+configured stacks; hits validated with baseline-sentinel (anti-SPA-soft-404).
