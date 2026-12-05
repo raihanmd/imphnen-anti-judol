@@ -1,3 +1,4 @@
+mod ai_narrate;
 mod canon;
 mod abuse;
 mod abuse_send;
@@ -64,6 +65,10 @@ enum Cmd {
         fresh_only_override: bool,
         #[arg(long, default_value_t = false)]
         include_doorways: bool,
+    },
+    /// AI narrative: LLM reads evidence-card → prose for dossier sections
+    AiNarrate {
+        seed: String,
     },
     /// Register a recheck timestamp for entries (stdin keys) — freshness proof
     Recheck,
@@ -138,6 +143,8 @@ enum Cmd {
         submission_id: Option<String>,
         #[arg(long, default_value = "./data/evidence")]
         evidence_dir: String,
+        #[arg(long, default_value_t = false)]
+        narrate: bool,
     },
     /// Receive Resend inbound-webhook payloads (ACT ticket auto-capture)
     InboundHook {
@@ -372,6 +379,14 @@ async fn main() {
             eprintln!("hunt-rails: persisted to entries.pay_blob");
         }
 
+        Cmd::AiNarrate { seed } => {
+            let canon_seed = canon::canonical(&seed).unwrap_or_else(|| seed.clone());
+            match ai_narrate::generate(Path::new(&dbp), &canon_seed, Path::new("./data/dossier")).await {
+                Ok(fp) => eprintln!("ai-narrate: narrative written → {}", fp),
+                Err(e) => { eprintln!("ai-narrate error: {e}"); std::process::exit(1); }
+            }
+        }
+
         Cmd::ContactExtract { base } => {
             use std::io::Read;
             let mut html = String::new();
@@ -436,7 +451,7 @@ async fn main() {
             }
         }
 
-        Cmd::Dossier { seed, team, contact, out_dir, pdf_dir, submission_id, evidence_dir } => {
+        Cmd::Dossier { seed, team, contact, out_dir, pdf_dir, submission_id, evidence_dir, narrate } => {
             dossier::ensure_schema(&dbp);
             let sid = submission_id.unwrap_or_else(|| format!("SUB-{}", chrono_now_compact()));
             let tools_used: Vec<&str> = vec!["judol-hunter (Rust, static+browser pipeline)", "curl", "crt.sh", "searxng (dork engine)", "chromium --dump-dom"];
@@ -479,6 +494,12 @@ async fn main() {
             let pay_ev = std::fs::read_to_string(&pay_json_path).ok()
                 .and_then(|s| serde_json::from_str::<crate::deep_pay::PayEvidence>(&s).ok());
             let pay_ref = pay_ev.as_ref();
+            if narrate {
+                eprintln!("ai-narrate: generating narrative for {} ...", seed);
+                if let Ok(fp) = ai_narrate::generate(Path::new(&dbp), &canon::canonical(&seed).unwrap_or_else(|| seed.clone()), Path::new(&out_dir)).await {
+                    eprintln!("ai-narrate: {}", fp);
+                }
+            }
             match dossier::build_with_pdf_dir(&dbp, &seed, &team, &contact, Path::new(&out_dir), Path::new(&pdf_dir), &sid, Path::new(&evidence_dir), &tools_used, &ai_used, contacts_data.as_ref(), qris_ref, pay_ref) {
                 Ok(pdf) => eprintln!("dossier: {} built", pdf.display()),
                 Err(e) => { eprintln!("dossier error: {e}"); std::process::exit(1); }
