@@ -2,158 +2,164 @@
 name: judol-hunter
 description: >
   Hunting & verification of Indonesian online-gambling domains (judol) for the
-  IMPHNEN anti-judol hackathon. The agent hunts candidates (SearXNG, dorks,
-  crawls, CT logs) and executes probing, classification, and submission export
-  via the Rust binary `judol-hunter`. Use when: hunting gambling domains,
-  verifying candidate batches, preparing or exporting submission entries.
+  IMPHNEN Hackathon-303. Two-agent model: (a) VPS night-runner collects raw
+  candidate + rail data and pushes findings to Discord via ZeroClaw;
+  (b) workstation forensics operator (with browser) deep-dives promising seeds
+  and generates submission dossiers. Trigger when: hunting gambling domains,
+  verifying candidate batches, extracting PAY/QRIS evidence, generating
+  dossiers, preparing submission packs.
 ---
 
 # Judol Hunter Protocol
 
-The agent is the hunter; the Rust binary is the deterministic muscle. Every
-entry in the final results bank must pass probe + classification — externally
-sourced domains never enter the final bank directly, because the contest
-deliverable is evidence of our own hunting (jury-assessed).
+Two-phase hunting model:
+
+- **Phase 1 — NIGHT RUNNER (VPS / headless).** No browser assumption. Cast
+  wide: SearXNG dork orbits, Common-Crawl tails, WHOIS touch, rails probes on
+  cached HTML. Output = candidate enrichment + contact/SEO tracks + pay_blob
+  best-effort. Ship findings to Discord (via ZeroClaw) as compact report.
+- **Phase 2 — FORENSICS OPERATOR (workstation w/ browser).** Take the top N
+  enriched seeds; drive the login-flow (register → deposit page) to capture
+  QRIS images and rails; generate dossier PDF + claims.json pair.
+
+**The DB (hunter.db) is shared working state.** Push cleaned apex-only
+confirmed-judol entries to `data/confirmed_judol.json` at each cycle — it is
+version-controlled; the raw sqlite is not.
+
+## TEAM (fixed — do not invent)
+
+`JASKDHOIASJDNKSMCNAC`
+
+Use for claims.json `"team"`, dossier cover, abuse-mail correspondence.
 
 ## ENV
 
-- `JUDOL_DB` — SQLite path, default `./data/hunter.db`
-- `JUDOL_LLM_BASE_URL`, `JUDOL_LLM_API_KEY`, `JUDOL_LLM_MODEL` —
-  OpenAI-compatible endpoint for the L2 verifier
-- `SEARXNG_URL` — live SearXNG instance (JSON verified open, 2026-11-28)
-
+- `JUDOL_DB` — SQLite path (default `./data/hunter.db`)
+- `JUDOL_LLM_BASE_URL` / `JUDOL_LLM_API_KEY` / `JUDOL_LLM_MODEL` —
+  OpenAI-compatible verifier (Netra in prod; any compat works for dev)
+- `SEARXNG_URL` — SearXNG instance for dork hunting
+- `RESEND_API_KEY` / `RESEND_FROM` — abuse-report email transport
+- `
 ## Binary `judol-hunter`
 
-Reference build: `reference/bin/judol-hunter` — path relative to this skill's
-directory (build v0.4, 2026-11-26, linux x86_64). Rebuild from repo root:
-`cargo build --release` in `crates/judol-hunter`, then copy the binary into
-`reference/bin/`.
+Reference build: `reference/bin/judol-hunter` (linux x86_64). Rebuild:
+`cargo build --release` in `crates/judol-hunter`, copy to reference/bin/.
 
-| Subcommand | Function |
-|---|---|
-| `canon <entry>` | canonical key per panitia deduplication rules |
-| `dedupe` | stdin (1 entry/line) → unique canonical keys on stdout, dup-count on stderr |
-| `hunt [--query Q | --queries-file F] [--pages N] [--language id] [--delay-ms 800]` | SearXNG metadata miner → candidate lines (`url<TAB>source`), SERP + snippet-mined sister domains, denoised (platforms/files drop-listed) |
-| `probe [--concurrency N]` | stdin candidates → async GET → content cards → DB |
-| `classify` | L1 score (weighted lexicon + structural priors) → label ok/doubt/drop |
-| `verify [--limit N]` | send doubt-zone entries to the L2 LLM → verdicts stored in DB |
-| `export [--batch 20] [--recheck-hours 6] [--mark] [--fresh-only-override] [--include-doorways]` | print eligible entries in batches; `--mark` flags them exported; `--fresh-only-override` widens the freshness gate to ~1 year (testing/dry-run); `--include-doorways` admits intermediate pages that merely link to confirmed judol landers (default: excluded, lander is the stronger entry) |
-| `serve [--addr 127.0.0.1:8787]` | zero-dependency HTML dashboard: funnel, final-verdict-judol list (L2 reasons + source trail), doorway inventory, freshness ratio |
-| `qris-parse <payload>` | parse EMVCo TLV QRIS payload → NMID, merchant, city, amount, CRC-valid flag (PAY_QRIS evidence core — committee can re-verify CRC) |
-| `abuse-prep --domains D... [--team T] [--contact E] [--out-dir DIR]` | WHOIS-bootstrap (IANA→registry→registrar, raw socket 43) → discover registrar + abuse emails → render RFC-5322 `.eml` complaint per domain (PREPARED mode: review files, SMTP transmit = later increment) |
-| `merge-shards --shards A.db B.db` | union isolated agent DBs into master (canon key identity; master rows win on conflict) |
-| `sync-targets` | emit `ref_targets` (external judol hosts revealed by victim pages) as probe-ready candidates and mark them enqueued |
-| `recheck` | stdin keys → stamps `ts_recheck` (proof of liveness) |
-| `stats` | funnel summary: total / 200 / cards / labels / verdicts / eligible |
+### Subcommand groups
 
-Architecture details: `reference/docs/ARCHITECTURE.md`.
+**Data & curation**
+| `canon <e>` | canonical key (panitia dedup rules) |
+| `dedupe` | stdin → unique canonical, dup-count stderr |
+| `merge-shards --shards A.db B.db` | union agent DBs into master |
+| `stats` | funnel counters |
 
-## `probe` input/output contract
+**Hunt**
+| `hunt --queries-file F [--pages N] [--language id] [--delay-ms D]` | SearXNG dork orbit → candidates `url<TAB>source` |
+| `tg-mine --slugs @a @b [--hops N]` | Telegram public-channel SSR + linktree fanout |
 
-Stdin: one candidate per line, format `url<TAB>source`. Blank lines and lines
-starting with `#` are skipped. Scheme-less URLs become `https://`. **The
-separator must be TAB, never a space** — a space yields an invalid URL
-(status `-3`).
+**Verify & classify**
+| `probe [--concurrency N]` | stdin candidates → HTTP → content cards |
+| `classify` | L1 lexicon scorer → ok/doubt/drop |
+| `verify [--limit N]` | L2 LLM on ok+doubt (do not skip if verdict='') |
 
-`final_status` codes: `200` HTML success; `1` success but non-HTML; `310`
-too many redirects; `-1` DNS/connect failure; `-2` timeout; `-3` other.
+**Evidence extraction**
+| `pay-extract --base URL` (stdin HTML) | PAY_BANK/EWALLET/VA/QRIS-note rails |
+| `contact-extract --base URL` (stdin HTML) | WA/TG/IG/FB/TT/phone/email/APK/livechat + SEO-tracks (canonical/amphtml/alternate/gsite-verify/keywords) |
+| `exposure-scan <seed>` | passive GET over ~28 known paths (env/git/log/sql/pma/sourcemap) with baseline-sentinel to discard SPA soft-404s |
+| `hunt-rails <seed> [--live]` | rails from cached card or live GET; persists `entries.pay_blob` |
+| `qris-parse <payload>` | EMVCo TLV decode → NMID/merchant/city/amount/CRC validity |
 
-## Workflow
+**Action & output**
+| `abuse-prep --domains D... [--team T] [--contact E] [--out-dir DIR]` | WHOIS-bootstrap abuse contact + .eml complaint staging |
+| `abuse-send [--dir DIR] [--dry]` | Resend dispatch (returns email-id interim ref) |
+| `inbound-hook [--addr IP:PORT]` | receive Resend Receiving webhook → ticket → `ref_ledger` |
+| `dossier <seed> [--team] [--contact] [--out-dir] [--evidence-dir]` | LaTeX→PDF dossier + claims.json sidecar; PDF must compile (verify) |
+| `export [--batch 20] [--recheck-hours 6] [--mark] [--fresh-only-override]` | submission batches |
+| `recheck` | stdin keys → refresh `ts_recheck` |
+| `serve [--addr]` | HTML dashboard |
+| `sync-targets` | drain `ref_targets` (victim-page-derived) as probe-ready candidates |
 
-### 1. Seed curation (initial + daily refresh)
+## contracts
 
-Two input paths converge on the same gate; neither skips dedupe + probe:
+`probe` stdin: `url<TAB>source`; blank/# skipped; scheme-less→https; TAB only.
+Final-status codes: 200 ok; 1 non-html; 310 too-many-redirects; -1 dns/connect; -2 timeout; -3 other.
 
-- **Path B — from-zero field research (primary).** Mine SearXNG JSON metadata
-  four ways: SERP harvesting (each result's `parsed_url` host is a candidate),
-  snippet mining (promotion text carries naked sister domains — regex-extract
-  domain tokens from `title`/`content`, not just the result URL), hop-chaining
-  (probe a hit, queue its content card's external hosts as next-round
-  candidates), and query expansion (vocabulary of verified hits feeds the next
-  dork orbit). Every candidate keeps provenance: query + engine + result URL.
-- **Path A — community blocklists (secondary).** Download sources listed in
-  `reference/docs/SOURCES.md`, then curate:
+## Phase 1 — NIGHT RUNNER (VPS)
 
-```
-cat *.txt | judol-hunter dedupe > pool_seed.txt
-```
+Objective: maximum volume of *clean, enriched candidates*, not full dossiers.
 
-Path A is training/evaluation/calibration material only, disclosed to the
-judges — it never enters the final results bank directly. Path B discoveries,
-after passing the full pipeline, are the final bank. Details in
-`reference/docs/SOURCES.md`.
+Loop:
 
-### 2. Hunt
+1. `hunt --queries-file <fresh> --pages 2 --delay-ms 900 > cands.txt`
+   - Fresh queries per run (see `reference/docs/HUNT_STRATEGY.md` playbooks);
+     do not recycle previous rounds.
+2. `dedupe < cands.txt | probe --concurrency 12`
+3. `classify` → `verify --limit 2000` (drain ok+doubt)
+4. For every `verdict='judol' AND final_status=200` seed:
+   - `hunt-rails <seed> --live` (best-effort, tolerant of 403/challenge)
+   - (optional) `exposure-scan <seed>` if stack looks old (Laravel fingerprints)
+5. Export enriched digest:
+   ```bash
+   sqlite3 -json "$JUDOL_DB" "SELECT canon,title,verdict_conf,source FROM entries WHERE verdict='judol' AND final_status=200 ORDER BY verdict_conf DESC LIMIT 50"
+   ```
+   → pipe to Discord (ZeroClaw) as message + JSON attachment. Sleep, repeat.
 
-Full strategy and query playbook: `reference/docs/HUNT_STRATEGY.md`.
-Essentials: the hunt module queries the live SearXNG (`SEARXNG_URL`, e.g.
-`$SEARXNG_URL/search?q=...&format=json`) — the designated main engine with
-rotating downstream engines. **If the instance errors or throttles, fall back
-to whatever search surface works and note the substitution in the source annotation.** Broad dork and keyword-orbit
-variation including typos and colloquial blends. CT logs are useful only for
-custom domains (Cloudflare wildcard certs are invisible to them). Common Crawl
-for link graphs. Targets are NOT limited to `.go.id` — parasites nest on any
-high-authority host.
+**Do NOT** attempt browser-session or dossier work on VPS — Playwright is
+heavy and needs human-in-the-loop anyway. Park the seed list and let phase-2
+do the forensics.
 
-Record every candidate with its `source` (dork query / referring page) in
-`data/candidates/YYYY-MM-DD-*.txt`. Source trails feed the jury report.
+## Phase 2 — FORENSICS OPERATOR (workstation / browser)
 
-### 3. Probe & classify
+Objective: turn promising seeds into cap-20 dossiers.
 
-Feed candidates to `probe`, then `classify`. Content cards (title, og:*,
-external hosts, text, raw head) land in the DB automatically. Official hosts
-(`.go.id`/`.sch.id`/`.ac.id`/`.mil.id`) are categorized as victims: at most
-label `doubt` for investigation, never exported.
+For each high-yield seed:
 
-### 4. Verify (doubt zone)
+1. Fetch live HTML → `contact-extract` → harvest canonical/amphtml/alternate
+   (LINK_ALT evidence), gsite-verify token, social/CS handles.
+2. If rails behind login (ASP.NET-Kit pattern — see the Register→Sub_Deposit
+   flow guide in `scripts/browser_session_flow.md`):
+   - Register persona-random (no OTP on most judol kits), login,
+   - Navigate Sub_Deposit.aspx, select payment method + nominal,
+   - On QRIS: screenshot the data-URI PNG, crop, `zbarimg` decode,
+   - `qris-parse <payload>` → NMID/merchant/amount/CRC,
+   - Write `data/evidence/{stem}-qris-payload.txt` + `-pay.json` (deep_pay
+     schema with banks/ewallets arrays pulled from the dropdown labels).
+3. `dossier <seed> --team "$JUDOL_TEAM" --contact "$EMAIL"` — LaTeX→PDF +
+   claims.json. Verify PDF compiled, claims match evidence, page-count sane.
+4. Iterate: if PAY_* empty, revisit with browser flow; if rails were found,
+   always re-run dossier (it auto-injects from evidence files).
 
-`verify` sends only the doubt zone to the LLM, with the content card as prompt.
-Judol pages frequently disguise their titles as scientific/news text, so the
-reviewer focuses on body copy, promo language, and asset hosts. Verdicts with
-confidence and reason are stored in the DB.
+## Submission day
 
-### 4b. Payment & abuse evidence (PAY_QRIS / ACT_TICKET path)
-
-`qris.rs` decodes QRIS payloads (EMVCo TLV) deterministically — NMID, merchant
-name, city, dynamic amount, and a **CRC16 the committee can recompute**. This
-is the strongest PAY evidence class: not a screenshot reading, a math check.
-Feed decoded payloads into the dossier evidence table verbatim.
-
-`abuse-prep` performs WHOIS bootstrap (IANA → registry → registrar) via raw
-socket 43, auto-discovers the registrar abuse mailbox, and stages an RFC-5322
-complaint `.eml` per seed domain under `--out-dir`. Flow:
-
-1. Stage: `judol-hunter abuse-prep --domains <seeds> --team <TIM> --contact <email>`
-2. **Populate the `pay_lines` section** inside each `.eml` with real PAY_*
-   evidence from the DB before sending (placeholder marked in file).
-3. SMTP transmission is a later increment — when creds are configured, keep
-   every provider reply / ticket number and record it as `ACT_TICKET ref_id`
-   in claims.json. Follow-ups may graduate to `ACT_ACK` → `ACT_NXDOMAIN`
-   (verify with `probe` until DNS dies → claim the 5-pointer).
-
-Aggressiveness policy: findings and abuse-flow aggression yes; destructive
-attacks no (handbook [DQ] rules on fabricated tickets/DOM edits). `DEEP_WRITE`
-requires before/after + restoration — protocol first, if ever.
-
-### 5. Export & submit
-
-`export` emits entries passing every gate: final 200 HTML, complete content
-card, L1 ok (or doubt with L2 verdict `judol` at confidence ≥ 0.55), recheck
-within the required window, not yet submitted, not a victim host, and conforming
-to panitia formatting (https, no port/userinfo/IP/localhost, ≤ 300 chars).
-Canonical keys always come from the binary — never hand-built. Submit in
-batches of 20 links spaced 3 seconds apart, then mark `submitted` in the DB.
-
-### 6. Report
-
-Funnel numbers (candidates → alive → passed → submitted), overlap with
-`pool_eval`, operator-cluster examples, and the source trail per finding.
+- 60 max full-score per team; 5-minute spacing; 20 link / 3-second batches;
+  `evidence_page` integers must match PDF physical pages.
+- Priority order: cap-20 potential dossiers first; EVID-only as filler.
+- Re-check freshness `<6h` before submit; `export --batch 20 --mark` to
+  produce paste-ready chunks; submit then mark in DB.
 
 ## Invariants
 
-1. IPs are never stored or emitted.
-2. The canonical key from `canon` is the sole basis for deduplication.
-3. No entry passes without a content card.
-4. Victim hosts (go/sch/ac/mil) and operator domains are different categories;
-   victims are never exported.
-5. Any level of uncertainty falls to the L2 zone, never subjective guessing.
+1. IPs never stored/emitted.
+2. Canonical key is the sole dedup authority.
+3. No entry without a content card.
+4. Victims (go/sch/ac/mil) — never exported; admins' `ref_targets` chained as
+   candidates via `sync-targets`.
+5. Uncertainty → L2, never gut feel.
+6. Apex-only for seeds (subdomains are evidence-clusters, not submissions).
+7. Never fabricate tickets/screenshots/dom-edits ([DQ]/[KOREKSI] §9).
+8. `DEEP_WRITE` = only sanctioned write; must restore; proof before/after.
+
+## Failure lessons baked-in (read once, save debugging)
+
+- Cloudflare-challenge pages serve 200 with "Just a moment" → detect and
+  divert to browser-flow; do not treat as 200-content.
+- `text_sample` in DB is tag-stripped — for contacts/SEO tracks always
+  re-fetch live HTML.
+- pdflatex needs 2 passes for longtables + `\detokenize`d file paths; treat
+  warnings as non-fatal, only absence-of-PDF is failure.
+- Underscores in LaTeX string literals → escape via `esc()`; never raw
+  `\_`/`\*`/`\-` in Rust string constants (unknown-escape compile error).
+- Relative `--out-dir` + pdflatex `-output-directory` interplay → always
+  canonicalize `out_dir` to absolute before invoking pdflatex.
+- QR evidence: crop image tightly around barcode before `zbarimg`; keep both
+  viewport screenshot (for visual proof) and payload txt (for forensic proof).

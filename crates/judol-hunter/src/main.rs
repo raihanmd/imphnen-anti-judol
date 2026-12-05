@@ -6,6 +6,7 @@ mod classify;
 mod contacts;
 mod db;
 mod dossier;
+mod dossier_template;
 mod inbound;
 mod deep_pay;
 mod exposure;
@@ -131,6 +132,8 @@ enum Cmd {
         contact: String,
         #[arg(long, default_value = "./data/dossier")]
         out_dir: String,
+        #[arg(long, default_value = "./data/dossier-pdf")]
+        pdf_dir: String,
         #[arg(long)]
         submission_id: Option<String>,
         #[arg(long, default_value = "./data/evidence")]
@@ -433,7 +436,7 @@ async fn main() {
             }
         }
 
-        Cmd::Dossier { seed, team, contact, out_dir, submission_id, evidence_dir } => {
+        Cmd::Dossier { seed, team, contact, out_dir, pdf_dir, submission_id, evidence_dir } => {
             dossier::ensure_schema(&dbp);
             let sid = submission_id.unwrap_or_else(|| format!("SUB-{}", chrono_now_compact()));
             let tools_used: Vec<&str> = vec!["judol-hunter (Rust, static+browser pipeline)", "curl", "crt.sh", "searxng (dork engine)", "chromium --dump-dom"];
@@ -476,7 +479,7 @@ async fn main() {
             let pay_ev = std::fs::read_to_string(&pay_json_path).ok()
                 .and_then(|s| serde_json::from_str::<crate::deep_pay::PayEvidence>(&s).ok());
             let pay_ref = pay_ev.as_ref();
-            match dossier::build(&dbp, &seed, &team, &contact, Path::new(&out_dir), &sid, Path::new(&evidence_dir), &tools_used, &ai_used, contacts_data.as_ref(), qris_ref, pay_ref) {
+            match dossier::build_with_pdf_dir(&dbp, &seed, &team, &contact, Path::new(&out_dir), Path::new(&pdf_dir), &sid, Path::new(&evidence_dir), &tools_used, &ai_used, contacts_data.as_ref(), qris_ref, pay_ref) {
                 Ok(pdf) => eprintln!("dossier: {} built", pdf.display()),
                 Err(e) => { eprintln!("dossier error: {e}"); std::process::exit(1); }
             }

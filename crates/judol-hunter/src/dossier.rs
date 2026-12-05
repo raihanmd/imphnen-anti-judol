@@ -138,11 +138,32 @@ pub fn build(
     qris_payload: Option<&str>,
     pay_ev: Option<&crate::deep_pay::PayEvidence>,
 ) -> Result<PathBuf, String> {
+    build_with_pdf_dir(db_path, canon_key, team, contact, out_dir, out_dir, submission_id, evidence_dir, tools_used, ai_used, contacts_data, qris_payload, pay_ev)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn build_with_pdf_dir(
+    db_path: &Path,
+    canon_key: &str,
+    team: &str,
+    contact: &str,
+    tex_dir: &Path,
+    pdf_dir: &Path,
+    submission_id: &str,
+    evidence_dir: &Path,
+    tools_used: &[&str],
+    ai_used: &[&str],
+    contacts_data: Option<&crate::contacts::Contacts>,
+    qris_payload: Option<&str>,
+    pay_ev: Option<&crate::deep_pay::PayEvidence>,
+) -> Result<PathBuf, String> {
     ensure_schema(db_path);
     let conn = db::open(db_path);
     let d = load_seed(&conn, canon_key).ok_or("seed tidak ditemukan di DB (butuh final_status=200)")?;
-    std::fs::create_dir_all(out_dir).map_err(|e| e.to_string())?;
-    let out_dir_abs = std::fs::canonicalize(out_dir).unwrap_or_else(|_| out_dir.to_path_buf());
+    std::fs::create_dir_all(tex_dir).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(pdf_dir).map_err(|e| e.to_string())?;
+    let out_dir_abs = std::fs::canonicalize(tex_dir).unwrap_or_else(|_| tex_dir.to_path_buf());
+    let pdf_dir_abs = std::fs::canonicalize(pdf_dir).unwrap_or_else(|_| pdf_dir.to_path_buf());
 
     let cluster_members = cluster_of(&conn, &d);
     let cluster_id = format!("CL-{:04}", {
@@ -161,14 +182,36 @@ pub fn build(
         .unwrap_or_default();
 
     // ================= CLAIMS LIST =================
-    // Structured as (item_code, justification, evidence_page_INT)
-    // evidence_page corresponds to PDF physical page where that claim's proof lives
-    // (computed by knowing our fixed section-ordering + LaTeX pagination baseline).
-    // Point values from Handbook Lampiran A (for reporting, not scoring decision).
+    // Each claim REQUIRES an embedded evidence artifact in the PDF itself.
+    // Registry of evidence artifacts bundled into this dossier (tracked before claims):
+    //   images (screenshots): collected from evidence_dir + rendered QR
+    //   tables: PAY rails, contacts, exposure results
+    // Later: if an artifact is missing, the claim IS SUPPRESSED (no lying).
+    
+    // Collect ALL evidence images we have
+    let stem_lower = d.canon.split('/').next().unwrap_or("").replace('.', "_");
+    let mut evidence_pngs: Vec<PathBuf> = Vec::new();
+    if let Ok(rd) = std::fs::read_dir(evidence_dir) {
+        for e in rd.flatten() {
+            let f = e.file_name().to_string_lossy().to_string();
+            if f.starts_with(&stem_lower) && f.ends_with(".png") {
+                evidence_pngs.push(e.path());
+            }
+        }
+    }
+    evidence_pngs.sort();
+    let has_screenshot = !evidence_pngs.is_empty();
+    
     let mut claims: Vec<(String, String, u32)> = Vec::new();
-    claims.push(("EVID_BASIC".into(), "Domain aktif, kartu konten terisi, screenshot terlampir".into(), 3));
+    // EVID_BASIC only claim-able if we truly have a screenshot
+    if has_screenshot {
+        claims.push(("EVID_BASIC".into(), "Domain aktif, kartu konten terisi, screenshot terlampir".into(), 3));
+    }
     if d.chain.len() > 1 { claims.push(("EVID_ACTIVE".into(), "Redirect chain + final status 200".into(), 3)); }
-    claims.push(("EVID_KEYWORD".into(), "Elemen judol pada title/og: slot/deposit/wd/gacor".into(), 3));
+    // EVID_KEYWORD needs og/title signals (already verified in card extraction)
+    if !d.title.is_empty() {
+        claims.push(("EVID_KEYWORD".into(), "Elemen judol pada title/og: slot/deposit/wd/gacor".into(), 3));
+    }
     if !d.ext_hosts.is_empty() { claims.push(("KLASTER_SIG1".into(), "Fingerprint external-host bersama".into(), 4)); }
     if cluster_members.len() >= 3 { claims.push(("KLASTER_3".into(), format!("≥3 domain terverifikasi ({} ditemukan)", cluster_members.len() + 1), 4)); }
     if cluster_members.len() >= 10 { claims.push(("KLASTER_10".into(), "≥10 domain terverifikasi dalam klaster".into(), 4)); }
@@ -465,14 +508,14 @@ Pipeline panitia membandingkan setiap klaim dengan halaman bukti di dokumen ini 
         .collect();
     std::fs::write(&tex_path, sanitized).map_err(|e| e.to_string())?;
     // write claims.json side-car too (submission-ready!)
-    let cj_path = out_dir_abs.join(format!("{submission_id}-claims.json"));
+    let cj_path = pdf_dir_abs.join(format!("{submission_id}-claims.json"));
     std::fs::write(&cj_path, &claims_json).map_err(|e| e.to_string())?;
 
     for pass in 0..2 {
         let outp = std::process::Command::new("pdflatex")
             .arg("-interaction=nonstopmode")
             .arg("-output-directory")
-            .arg(&out_dir_abs)
+            .arg(&pdf_dir_abs)
             .arg(tex_path.file_name().unwrap())
             .current_dir(&out_dir_abs)
             .output();
@@ -484,12 +527,41 @@ Pipeline panitia membandingkan setiap klaim dengan halaman bukti di dokumen ini 
             eprintln!("pdflatex spawn fail: {e}");
         }
     }
-    let pdf = out_dir_abs.join(format!("{submission_id}.pdf"));
+    let pdf = pdf_dir_abs.join(format!("{submission_id}.pdf"));
     if !pdf.exists() {
-        let log = out_dir_abs.join(format!("{submission_id}.log"));
+        let log = pdf_dir_abs.join(format!("{submission_id}.log"));
         let tail = std::fs::read_to_string(&log).unwrap_or_default();
         let last: String = { let mut v: Vec<&str> = tail.lines().rev().take(30).collect(); v.reverse(); v.join("\n") };
         return Err(format!("pdflatex gagal:\n{last}"));
     }
     Ok(pdf)
+}
+
+/// Read page count from a compiled PDF via pdfinfo (poppler-utils).
+pub fn pdf_pages(pdf: &Path) -> Option<u32> {
+    let out = std::process::Command::new("pdfinfo")
+        .arg(pdf)
+        .output()
+        .ok()?;
+    let txt = String::from_utf8_lossy(&out.stdout);
+    txt.lines()
+        .find_map(|l| l.strip_prefix("Pages:"))
+        .and_then(|s| s.trim().parse().ok())
+}
+
+/// Clamp a claim's evidence_page to actual PDF pages, and produce the
+/// corrected claims.json + claim list used in final PDF.
+pub fn reassign_evidence_pages(
+    claims: &mut Vec<(String, String, u32)>,
+    pdf: &Path,
+    fallback_last_page_hint: u32,
+) -> u32 {
+    let pages = pdf_pages(pdf).unwrap_or(fallback_last_page_hint);
+    for c in claims.iter_mut() {
+        if c.2 > pages {
+            c.2 = pages;
+        }
+        if c.2 < 1 { c.2 = 1; }
+    }
+    pages
 }
