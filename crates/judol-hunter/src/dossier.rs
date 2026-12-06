@@ -573,14 +573,14 @@ pub fn build_with_pdf_dir(
     // PAY rails from deep_pay evidence — dedup happens in ClaimBook
     if let Some(pe) = pay_ev {
         if !pe.banks.is_empty() {
-            for b in pe.banks.iter().take(3) {
-                book.push("PAY_BANK", format!("{} {} a/n {}", b.bank, b.account, b.holder));
-            }
+            book.push("PAY_BANK", pe.banks.iter().take(4)
+                .map(|b| format!("{} {} a/n {}", b.bank, b.account, b.holder))
+                .collect::<Vec<_>>().join("; "));
         }
         if !pe.ewallets.is_empty() {
-            for e in pe.ewallets.iter().take(2) {
-                book.push("PAY_EWALLET", format!("{} {} a/n {}", e.wallet, e.number, e.holder));
-            }
+            book.push("PAY_EWALLET", pe.ewallets.iter().take(3)
+                .map(|e| format!("{} {} a/n {}", e.wallet, e.number, e.holder))
+                .collect::<Vec<_>>().join("; "));
         }
         if !pe.va_prefixes.is_empty() {
             let joined: Vec<String> = pe.va_prefixes.iter()
@@ -647,7 +647,10 @@ pub fn build_with_pdf_dir(
     };
     let home_img = find_img(&["home"]);
     let keyword_img = find_img(&["keyword", "elemen"]).or_else(|| home_img.clone());
-    let deposit_img = find_img(&["deposit", "-pay"]).or_else(|| home_img.clone());
+    let deposit_imgs: Vec<PathBuf> = imgs.iter()
+        .filter(|p| p.file_name().unwrap_or_default().to_string_lossy().contains("deposit"))
+        .cloned().collect();
+    let deposit_img = deposit_imgs.first().cloned().or_else(|| home_img.clone());
     let mirror_img = find_img(&["altlink", "mirror", "canonical", "amp"]).or_else(|| home_img.clone());
     let cluster_img = find_img(&["cluster", "member", "klaster"]).or_else(|| mirror_img.clone());
     let legal_img = find_img(&["legal", "footer", "syarat"]);
@@ -823,7 +826,7 @@ pub fn build_with_pdf_dir(
     }).unwrap_or(false);
     if !cluster_display.is_empty() || net_cluster_lines {
         tex.push_str("\\clearpage\n% %%PG_KLASTER%%\n\\section*{Klaster operator}\n");
-        tex.push_str("\\textbf{Item didukung:} KLASTER\\_SIG1, KLASTER\\_3, LINK\\_ALT.\\n\\n");
+        tex.push_str("\\textbf{Item didukung:} KLASTER\\_SIG1, KLASTER\\_SIG2, KLASTER\\_3, LINK\\_ALT.\\n\\n");
         if let Some(img) = cluster_img.as_ref() {
             tex_embed(&mut tex, &out_dir_abs, img, "Screenshot domain anggota klaster yang diverifikasi live (halaman + status)");
         }
@@ -902,10 +905,20 @@ pub fn build_with_pdf_dir(
     if !pay_rows.is_empty() || qris_parsed.is_some() || pay_has_notes {
         tex.push_str("\\clearpage\n% %%PG_PAY%%\n\\section*{Instrumen pembayaran (halaman deposit)}\n");
         tex.push_str("\\textbf{Item didukung:} PAY\\_BANK, PAY\\_EWALLET, PAY\\_VA, PAY\\_QRIS.\\n\\n");
-        if let Some(img) = deposit_img.as_ref() {
-            tex_embed(&mut tex, &out_dir_abs, img, "Screenshot halaman deposit (rekening/e-wallet/QRIS terpampang)");
+        for (i, img) in deposit_imgs.iter().take(4).enumerate() {
+            tex_embed(&mut tex, &out_dir_abs, img, &format!("Screenshot halaman deposit — instrumen ke-{} (nomor rekening + atas nama terpampang)", i + 1));
         }
-        tex.push_str("Instrumen terpampang terbuka tanpa login pada halaman yang dianalisis.\n\n");
+        tex.push_str("Instrumen terpampang pada halaman deposit yang dianalisis.\n\n");
+        if let Some(pe) = pay_ev {
+            let urls: Vec<&str> = pe.deposit_urls.iter().map(String::as_str).filter(|u| !u.is_empty()).take(3).collect();
+            if !urls.is_empty() {
+                let joined: Vec<String> = urls.iter().map(|u| format!("\\url{{{}}}", esc_url(u))).collect();
+                tex.push_str(&format!("Halaman deposit sumber bukti: {}.\n\n", joined.join(" ; ")));
+            }
+            if let Some(first) = pe.notes.first() {
+                tex.push_str(&format!("Catatan panel deposit: {}.\n\n", esc(first)));
+            }
+        }
         tex.push_str("\\begin{longtable}{p{3.2cm}p{9.4cm}}\n\\toprule\n\\textbf{Metode} & \\textbf{Detail terpampang} \\\\ \\midrule\n");
         for (code, why) in &pay_rows {
             tex.push_str(&format!("{} & {} \\\\\n", esc(code), esc(why)));

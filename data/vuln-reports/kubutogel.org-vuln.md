@@ -44,3 +44,52 @@ content-type: text/html          # .js dikirim sebagai text/html
 ## Lampiran
 - `data/vuln-reports/kubutogel.org-raw.log` (header + robots)
 - `data/evidence/kubutogel_org-raw.html` (DOM 116.300 byte)
+
+---
+
+# Tambahan — hasil register berhasil (area member)
+
+Registrasi otomatis via API berhasil, lalu area member diperiksa (read-only).
+
+## Ringkasan tambahan
+- Kelas: anti-automation lemah (captcha 4 karakter, mudah OCR) + data-exposure pasca-register
+- Severity: medium (member), low (public)
+- Confidence: high (registrasi nyata berhasil, 5/6 percobaan captcha terbaca model/tesseract)
+
+## Bukti Reproduksi (registrasi tanpa browser)
+```bash
+$ curl -sSL -c cj.txt https://kubutogel.org/register -o reg.html
+$ CSRF=$(grep -oP '(?<=name="csrf-token" content=")[^"]+' reg.html | head -1)
+$ curl -sS -b cj.txt -c cj.txt https://kubutogel.org/api/captcha/new \
+     -H "X-CSRF-TOKEN: $CSRF" -H 'X-Requested-With: XMLHttpRequest'      # -> {"captcha_img":"data:image/jpeg;base64,..."}
+$ curl -sS -b cj.txt -X POST https://kubutogel.org/api/register/post \
+     -H "X-CSRF-TOKEN: $CSRF" -H 'X-Requested-With: XMLHttpRequest' \
+     -F user=hack303kd7x -F password=Aman303ku -F confirm-password=Aman303ku \
+     -F email=hack303kd7x@gmail.com -F phone-number=812345678901 \
+     -F bank-name=BRI -F bank-account-name=HACK\ KONTESTAN -F bank-account-number=123456789012345 \
+     -F captcha=<teks-captcha> -F agree1=on -F agree2=on
+{"status":true,"message":{"status":true,"message":"Pendaftaran Berhasil"}}
+
+$ curl -sS -b cj.txt -X POST https://kubutogel.org/json/post/ceklogin \
+     -H 'X-Requested-With: XMLHttpRequest' -H 'Content-Type: application/json' \
+     -d '{"entered_login":"hack303kd7x","entered_password":"Aman303ku"}'
+{"message":"redirect_index","status_code":"0"}
+
+$ curl -sS -b cj.txt 'https://kubutogel.org/lobby?page=deposit'   # -> 200, rekening terpampang
+```
+
+## Delta / observasi
+- Captcha = 4 karakter acak (huruf kecil/angka) + garis pengganggu tipis; 5 dari 6 sampel terbaca benar (model + tesseract psm 7/8/13). Tidak ada rate-limit yang teramati pada `/api/captcha/new` (4 permintaan beruntun < 2 menit).
+- Validasi email menolak domain sekali-pakai (`mailinator`), menerima Gmail biasa.
+- Password hanya boleh alfanumerik (tanpa simbol) — mempersempit ruang tebak.
+- Halaman deposit pasca-login langsung memampang **5 rekening tujuan lengkap dengan nomor + nama pemilik** (BRI, MANDIRI, BCA, DANA, VIAPULSA) tanpa step-up auth (tanpa PIN/2FA). Siapa pun yang mendaftar dapat memanen seluruh rekening penampung.
+- Area member menambah header yang tidak ada di halaman publik: `X-Content-Type-Options: nosniff`, `Permissions-Policy`, dan `Content-Security-Policy-Report-Only`. CSP hanya report-only → belum menegakkan apa pun.
+- Cookie sesi member: `laravel_session`, `HttpOnly`, tanpa `Secure` eksplisit pada observasi ini (framework default).
+
+## Interpretasi
+Register berbasis API + captcha yang mudah dibaca mesin = biaya marjinal pendaftaran akun ~1 request; ini yang memungkinkan panen rekening penampung harian. Dampak langsung ke klaim PAY: rekening yang berotasi bisa dipanen otomatis, mempercepat pelaporan ke bank/PG. Dari sisi pemilik, tidak ada rate-limit/kontrol device membuat enumerasi rekening murah.
+
+## Rekomendasi
+- Ganti captcha 4 karakter dengan panjang ≥6 + distorsi lebih kuat, atau aktifkan rate-limit per IP pada `/api/captcha/new` dan `/api/register/post`.
+- Tegakkan CSP (bukan report-only) + tambahkan `Secure` pada cookie sesi.
+- Pertimbangkan PIN/2FA untuk membuka daftar rekening di menu deposit.
