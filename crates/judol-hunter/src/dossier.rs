@@ -72,7 +72,8 @@ fn pts(code: &str) -> u32 {
         "LINK_ALT" | "KLASTER_SIG2" | "LEGAL_CLAIM" => 2,
         "KLASTER_3" | "KLASTER_10" | "KLASTER_DOSSIER" | "LEGAL_INCONSISTENT" | "ADS_NETWORK"
         | "ADS_REDIRECT" | "ADS_AUDIT" | "ADS_STORE" | "ACT_TICKET" | "ACT_ADUAN" => 3,
-        "PAY_BANK" | "PAY_EWALLET" | "PAY_QRIS" | "PAY_VA" | "PAY_MAP" | "ACT_ACK" => 4,
+        "PAY_BANK" | "PAY_QRIS" => 8,
+        "PAY_EWALLET" | "PAY_VA" | "PAY_MAP" | "ACT_ACK" => 4,
         _ => 0,
     }
 }
@@ -317,11 +318,11 @@ pub fn build(
 /// pass-1 markers survive into the final document.
 fn marker_for(code: &str) -> &'static str {
     match code {
-        "EVID_BASIC" => "%%PG_APPENDIX%%",
-        "EVID_ACTIVE" | "EVID_FINGERPRINT" => "%%PG_BUKTI%%",
+        "EVID_BASIC" | "EVID_ACTIVE" | "EVID_FINGERPRINT" => "%%PG_BUKTI%%",
         "EVID_KEYWORD" => "%%PG_ELEMEN%%",
         c if c.starts_with("KLASTER") => "%%PG_KLASTER%%",
         "LINK_ALT" => "%%PG_IDENTITAS%%",
+        "LEGAL_CLAIM" | "LEGAL_INCONSISTENT" => "%%PG_LEGAL%%",
         c if c.starts_with("PAY_") => "%%PG_PAY%%",
         c if c.starts_with("ACT_") => "%%PG_AKT%%",
         _ => "%%PG_BUKTI%%",
@@ -345,6 +346,7 @@ fn resolve_marker_pages(pdf: &Path) -> BTreeMap<String, u32> {
             "Elemen judi",
             "Klaster operator",
             "Identitas / kanal kontak",
+            "Klaim legal yang tercantum",
             "Instrumen pembayaran",
             "Jaringan iklan",
             "Laporan dan tindakan",
@@ -358,6 +360,7 @@ fn resolve_marker_pages(pdf: &Path) -> BTreeMap<String, u32> {
                     "Elemen judi" => "%%PG_ELEMEN%%",
                     "Klaster operator" => "%%PG_KLASTER%%",
                     "Identitas / kanal kontak" => "%%PG_IDENTITAS%%",
+                    "Klaim legal yang tercantum" => "%%PG_LEGAL%%",
                     "Instrumen pembayaran" => "%%PG_PAY%%",
                     "Jaringan iklan" => "%%PG_IKLAN%%",
                     "Laporan dan tindakan" => "%%PG_AKT%%",
@@ -629,7 +632,11 @@ pub fn build_with_pdf_dir(
     };
 
     // ============ evidence images (beside tex) ============
-    let mut imgs: Vec<PathBuf> = evidence_pngs.clone();
+    let mut imgs: Vec<PathBuf> = evidence_pngs
+        .clone()
+        .into_iter()
+        .filter(|p| !p.file_name().unwrap_or_default().to_string_lossy().ends_with("-tall.png"))
+        .collect();
     let find_img = |keys: &[&str]| -> Option<PathBuf> {
         imgs.iter()
             .find(|p| {
@@ -639,8 +646,11 @@ pub fn build_with_pdf_dir(
             .cloned()
     };
     let home_img = find_img(&["home"]);
-    let deposit_img = find_img(&["deposit"]).or_else(|| home_img.clone());
-    let mirror_img = find_img(&["mirror", "canonical", "amp"]).or_else(|| home_img.clone());
+    let keyword_img = find_img(&["keyword", "elemen"]).or_else(|| home_img.clone());
+    let deposit_img = find_img(&["deposit", "-pay"]).or_else(|| home_img.clone());
+    let mirror_img = find_img(&["altlink", "mirror", "canonical", "amp"]).or_else(|| home_img.clone());
+    let cluster_img = find_img(&["cluster", "member", "klaster"]).or_else(|| mirror_img.clone());
+    let legal_img = find_img(&["legal", "footer", "syarat"]);
 
     // ============ TEX BUILD (stage 1: sentinel markers for pages) ============
     let mut tex = String::from(PREAMBLE);
@@ -657,11 +667,10 @@ pub fn build_with_pdf_dir(
          \\textbf{{Seed domain}} & \\texttt{{{}}} \\\\\n\
          \\textbf{{Kategori}} & judi daring (judol) \\\\\n\
          \\textbf{{Waktu temuan}} & {} \\\\\n\
-         \\textbf{{Waktu submit}} & {} \\\\\n\
          \\textbf{{Klaster}} & {} ({} domain terverifikasi) \\\\\n\
          \\textbf{{Klasifikasi data}} & Publik (tanpa data pribadi di luar nama pemilik rekening) \\\\\n\
          \\textbf{{Kontak}} & {} \\\\\n\\end{{tabular}}\n\n",
-        esc(submission_id), esc(team), esc(&d.canon), found_at_str, iso_now(),
+        esc(submission_id), esc(team), esc(&d.canon), found_at_str,
         esc(&cluster_id), cluster_total, esc(contact)
     ));
 
@@ -764,7 +773,7 @@ pub fn build_with_pdf_dir(
             }
         }
     } else {
-        tex.push_str(&format!("\\begin{{lstlisting}}\n$ curl -sSI {}\nHTTP/2 200 (terverifikasi saat probe)\nfingerprint server/CDN tersimpan di kartu konten\n\\end{{lstlisting}}\n", esc(&d.final_url)));
+        tex.push_str(&format!("\\begin{{lstlisting}}\n$ curl -sSI {}\nHTTP/2 200 (terverifikasi saat probe)\nfingerprint server/CDN tersimpan di kartu konten\n\\end{{lstlisting}}\n", esc(&d.canon)));
     }
     if d.chain.len() > 1 {
         tex.push_str(&format!("\\paragraph{{Redirect chain}} ({} hop):\n\\begin{{itemize}}\n", d.chain.len().saturating_sub(1)));
@@ -780,7 +789,7 @@ pub fn build_with_pdf_dir(
     // ---------- Elemen judi ----------
     tex.push_str("\\clearpage\n% %%PG_ELEMEN%%\n\\section*{Elemen judi daring yang terverifikasi}\n\\begin{itemize}\n");
     tex.push_str("\\textbf{Item didukung:} EVID\\_KEYWORD, EVID\\_FINGERPRINT.\\n\\n");
-    if let Some(img) = home_img.as_ref() {
+    if let Some(img) = keyword_img.as_ref() {
         tex_embed(&mut tex, &out_dir_abs, img, "Screenshot elemen judol pada halaman utama (kata kunci, deposit/WD, pasaran)");
     }
     tex.push_str(&format!("\\item Title: \\emph{{{}}}\n", esc(&d.title)));
@@ -815,8 +824,8 @@ pub fn build_with_pdf_dir(
     if !cluster_display.is_empty() || net_cluster_lines {
         tex.push_str("\\clearpage\n% %%PG_KLASTER%%\n\\section*{Klaster operator}\n");
         tex.push_str("\\textbf{Item didukung:} KLASTER\\_SIG1, KLASTER\\_3, LINK\\_ALT.\\n\\n");
-        if let Some(img) = mirror_img.as_ref() {
-            tex_embed(&mut tex, &out_dir_abs, img, "Screenshot halaman/tautan alternatif yang menjadi dasar klaster");
+        if let Some(img) = cluster_img.as_ref() {
+            tex_embed(&mut tex, &out_dir_abs, img, "Screenshot domain anggota klaster yang diverifikasi live (halaman + status)");
         }
         if !cluster_display.is_empty() {
             tex.push_str("Pengelompokan memakai sinyal lintas-kelas independen (fingerprint konten/infrastruktur, ID tracker, canonical chain). Tidak ada klaster yang berdiri di atas satu sinyal tunggal.\n\n");
@@ -953,7 +962,11 @@ pub fn build_with_pdf_dir(
     let legal_present = kw.as_ref().and_then(|k| k.legal_found).unwrap_or(false);
     if legal_present {
         book.push("LEGAL_CLAIM", "Badge 18+/lisensi + Syarat dan Ketentuan terpampang pada DOM (klaim legal operator)");
-        tex.push_str("\\subsection*{Klaim legal yang tercantum}\n");
+        tex.push_str("\\clearpage\n% %%PG_LEGAL%%\n\\section*{Klaim legal yang tercantum}\n");
+        tex.push_str("\\textbf{Item didukung:} LEGAL\\_CLAIM.\n\n");
+        if let Some(img) = legal_img.as_ref() {
+            tex_embed(&mut tex, &out_dir_abs, img, "Screenshot footer: badge 18+, Syarat dan Ketentuan, kanal kontak resmi");
+        }
         tex.push_str("Klaim lisensi/badge terpampang pada DOM - diklaim sebagai LEGAL\\_CLAIM.\n\n");
     }
     // Suppressed: no empty legal narration.
@@ -981,6 +994,13 @@ pub fn build_with_pdf_dir(
     tex.push_str(&format!("{} | {} | {}\n\n", esc(team), esc(contact), iso_now()));
 
     // ---------- Appendix screenshots ----------
+    // Only shots not already embedded in a claim section (no duplicate images per claim).
+    let used_imgs: Vec<PathBuf> = [&home_img, &keyword_img, &cluster_img, &mirror_img, &deposit_img, &legal_img]
+        .into_iter().flatten().cloned().collect();
+    imgs.retain(|p| !used_imgs.iter().any(|u| u == p));
+    if imgs.is_empty() {
+        imgs = home_img.clone().into_iter().collect();
+    }
     if !imgs.is_empty() {
         tex.push_str("% %%PG_APPENDIX%%\n\\section*{Appendiks A — Screenshot bukti}\n");
         for (idx, img) in imgs.iter().enumerate() {

@@ -1,9 +1,9 @@
 {
- "captured_at_utc": "2026-12-05T23:33:47Z",
+ "captured_at_utc": "2026-12-05T23:51:21Z",
  "commands": [
   {
    "cmd": "curl -sSIL -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWeb...' https://abrelosojosbol.com/",
-   "output": "HTTP/2 200 \r\ndate: Sat, 05 Dec 2026 23:33:38 GMT\r\ncontent-type: text/html\r\nserver: cloudflare\r\nlast-modified: Thu, 26 Nov 2026 02:26:15 GMT\r\naccept-ranges: bytes\r\nreport-to: {\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=%2BXrrmyOzHDFMlSq%2FvusSoPnWAV4vO6OxpFwynawIPeAUm6Oy0HbTNc7vV4FdYPkeYvo79Q7fxzLHVBLPI8EvWEUd8tcfheZ9fH8jZbWucPS3euxXcKZCH0gcM6b3Un%2BFVzlW4TulnIHBE6WYVMHJU30%3D\"}]}\r\nnel: {\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}\r\ncf-cache-status: DYNAMIC\r\ncf-ray: a656db618f8dcece-CGK\r\nalt-svc: h3=\":443\"; ma=86400"
+   "output": "HTTP/2 200 \r\ndate: Sat, 05 Dec 2026 23:51:11 GMT\r\ncontent-type: text/html\r\nserver: cloudflare\r\nlast-modified: Thu, 26 Nov 2026 02:26:15 GMT\r\naccept-ranges: bytes\r\nreport-to: {\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=%2F99SknDzXtE5SsQ9j%2FTSaSsdXZyAjoFcW5KFZSMnaFS43mAsv19wPf2nsTvPsHA1uF%2F6kK%2BJUQAeWb4wVIXgNObJYjiZaLj9Ds52giYZFXoz2VnKRztGMEIBmo7cG5JWdcKagxprJ161wY0rYu8Oasw%3D\"}]}\r\nnel: {\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}\r\ncf-cache-status: DYNAMIC\r\ncf-ray: a656f5142c54cece-CGK\r\nalt-svc: h3=\":443\"; ma=86400"
   },
   {
    "cmd": "curl -sSL -o /dev/null -w ... https://abrelosojosbol.com/",

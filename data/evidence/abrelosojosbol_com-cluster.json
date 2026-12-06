@@ -1,5 +1,5 @@
 {
- "captured_at_utc": "2026-12-05T23:34:33Z",
+ "captured_at_utc": "2026-12-05T23:52:04Z",
  "method": "Parsing <link rel=canonical|amphtml|alternate> dari DOM seed, verifikasi live HTTP per host, ekstraksi tracker-ID + hash favicon sebagai kelas sinyal independen",
  "members": [
   {
@@ -12,7 +12,7 @@
   },
   {
    "domain": "nagazeus88.com",
-   "status": "code=403 final=https://nagazeus88.com/ size=5045 (Cloudflare challenge; konten tidak terverifikasi)",
+   "status": "code=403 final=https://nagazeus88.com/ size=5046 (Cloudflare challenge; konten tidak terverifikasi)",
    "signals": [
     "outbound-brand-ref"
    ],

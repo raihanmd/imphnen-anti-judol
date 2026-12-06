@@ -456,7 +456,7 @@ async fn main() {
             let sid = submission_id.unwrap_or_else(|| format!("SUB-{}", chrono_now_compact()));
             let tools_used: Vec<&str> = vec!["judol-hunter (Rust, static+browser pipeline)", "curl", "crt.sh", "searxng (dork engine)", "chromium --dump-dom"];
             let ai_str = std::env::var("JUDOL_AI_USED")
-                .unwrap_or_else(|_| "deepseek/deepseek-v4.1-flash:uncensored via api.netra.sh — keyword orbit, page classification, payment-field extraction".into());
+                .unwrap_or_else(|_| "deepseek/deepseek-v4.1-flash:uncensored via Netra (api.netraruntime.com) — narrative dossier, keyword orbit, klasifikasi halaman, ekstraksi medan pembayaran".into());
             let ai_used: Vec<&str> = vec![ai_str.as_str()];
             // contact extraction — needs RAW HTML (with <link> tags), so live-fetch
             // from the DB cached final_url. Falls back to cached text_sample when

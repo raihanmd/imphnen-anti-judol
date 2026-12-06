@@ -6,6 +6,7 @@ Writes data/evidence/<stem>-{raw.html,home.png,net.json,keywords.json,cluster.js
 Read-only against the target site.
 """
 import json, re, subprocess, sys, datetime, pathlib, collections, os
+from PIL import Image
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 EV = pathlib.Path("data/evidence"); EV.mkdir(parents=True, exist_ok=True)
@@ -34,11 +35,47 @@ def main(seed, shot=True):
     final = sh(["curl", "-sSL", "-o", "/dev/null", "-m", "30", "-A", UA,
                 "-w", "final=%{url_effective} code=%{http_code} size=%{size_download} hops=%{num_redirects}", url])
 
-    # 2. screenshot
+    # 2. screenshots: one tall capture, then distinct crops per evidence section
+    tall = EV / f"{stem}-tall.png"
     if shot:
         sh(f'google-chrome --headless=new --disable-gpu --no-sandbox --hide-scrollbars '
-           f'--window-size=1440,900 --virtual-time-budget=12000 '
-           f'--screenshot="{EV / (stem + "-home.png")}" "{url}"')
+           f'--window-size=1440,14000 --virtual-time-budget=15000 '
+           f'--screenshot="{tall}" "{url}"')
+    taken = set()
+    _span = {}
+
+    def content_span(p):
+        """Last row with real content in the tall capture (page height, not window height)."""
+        if p in _span:
+            return _span[p]
+        im = Image.open(p).convert("L")
+        W, H = im.size
+        px = im.load()
+        last = 900
+        for y in range(H - 1, 0, -10):
+            if sum(1 for x in range(0, W, 20) if px[x, y] < 250) > 3:
+                last = y
+                break
+        _span[p] = min(H, last + 40)
+        return _span[p]
+
+    def crop(name, hint):
+        """Crop a 1440x900 window at the text position of `hint`; unique per claim."""
+        if not tall.exists():
+            return False
+        Hc = content_span(tall)
+        im = Image.open(tall)
+        W = im.size[0]
+        idx = plain.find(hint) if hint else -1
+        frac = (idx / max(1, len(plain))) if idx > 0 else 0.0
+        y = int(frac * Hc)
+        for t in taken:
+            while abs(y - t) < 850 and y + 900 < Hc:
+                y += 850
+        y = max(0, min(y, max(0, Hc - 900)))
+        taken.add(y)
+        im.crop((0, y, W, min(Hc, y + 900))).save(EV / f"{stem}-{name}.png")
+        return True
 
     # 3. network / registrar
     a = sh(["dig", "+short", "A", seed]).split("\n")[:5]
@@ -248,6 +285,19 @@ def main(seed, shot=True):
     (EV / f"{stem}-cluster.json").write_text(json.dumps(clu, indent=1, ensure_ascii=False))
 
     print(f"{seed}: html={len(body)}B hosts={len(hosts)} kw={len(kws)} -> {EV}/{stem}-*")
+
+    # 7b. distinct evidence crops (one image per claim section)
+    if shot:
+        kw_hint = next((k for k in ("slot gacor", "maxwin", "togel", "jackpot") if k in plain.lower()), None)
+        brand = (kw["gambling_elements"]["title_tag"] or "").lower()
+        brand_tok = next((w for w in re.findall(r"[a-z]+[0-9]{2,}", brand)), "")
+        crop("home", None)
+        crop("keyword", kw_hint)
+        crop("deposit", "deposit" if "deposit" in plain.lower() else None)
+        crop("legal", "Syarat dan" if "Syarat dan" in plain else ("18+" if "18+" in plain else None))
+        crop("altlink", "Link Alternatif" if "Link Alternatif" in plain else brand_tok or None)
+        crop("cluster", brand_tok.upper() if brand_tok else None)
+        print(f"  crops: " + ", ".join(sorted(p.name.split('-')[-1] for p in EV.glob(f"{stem}-*.png"))))
 
     # 7. payment rails -> {stem}-pay.json (consumed by dossier PAY_* gates)
     rails = subprocess.run(["./crates/judol-hunter/target/release/judol-hunter", "hunt-rails", seed, "--live"],
