@@ -1,0 +1,55 @@
+From: JASKDHOIASJDNKSMCNAC <security@raihanmd.xyz>
+To: Abuse Desk <abuse@namecheap.com>
+Subject: [Abuse Report] Illegal online-gambling site: pandora-188z.online (QRIS NMID ID1026556635096)
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=-000001a2494f8be0"
+
+--=-000001a2494f8be0
+Content-Type: text/plain; charset=utf-8
+
+Dear Abuse Team,
+
+We report an active illegal online gambling ("judol") site operated for the
+Indonesian market and registered through Namecheap:
+
+  Seed:      https://pandora-188z.online/
+  Registrar: Namecheap, Inc.
+  Fronting:  Cloudflare (renan/tessa.ns.cloudflare.com)
+  Brand:     PANDORA188 (slot / live casino / togel)
+
+Evidence of gambling operations (public, no login needed):
+  - Title: "PANDORA188: Situs Live Casino & Slot Online Gacor Resmi Terpercaya"
+  - Deposit methods offered: QRIS, Bank/VA (BCA, BNI, BRI, MANDIRI, DANAMON,
+    PERMATA via NEXUSPAY), and Pulsa. Minimum deposit Rp10.000, max Rp1 billion.
+  - Registration requires no e-mail verification and has no captcha; anyone can
+    register in one request.
+
+Payment rail (strongest identifier — real merchant KYC):
+  QRIS dynamic payload served by the site's cashier (vpayid.com):
+    - NMID      : ID1026556635096
+    - Merchant  : "Maria cell" (BEKASI, postal 17111)
+    - Biller    : COM.NOBUBANK.WWW / ID.CO.QRIS.WWW, POSP 991800020001
+    - CRC       : 63B8 (valid)
+  Raw EMVCo payload (reproducible):
+    00020101021226670016COM.NOBUBANK.WWW01189360050312600002000214260724000017630303UME51440014ID.CO.QRIS.WWW0303UME0215ID1026556635096006...63B8
+
+Why this matters under Indonesian law (UU ITE, PP 12/2021):
+  Gambling is prohibited; the site collects deposits from Indonesian players
+  into a QRIS merchant account ("Maria cell") that is cross-checkable by banks
+  and the QRIS/BI registry, making suspension straightforward and verifiable.
+
+Infrastructure churn (certificate transparency, 2026-09-10 .. 2026-11-22):
+  6 TLS certificates issued in ~2.5 months, including a now-dead
+  login.pandora-188z.online subdomain and a dead APK mirror
+  (pandora-188news.store, NXDOMAIN at time of check).
+
+Please review this domain for suspension/removal per your AUP.
+
+Full dossier (PDF, with embedded screenshots, DNS/WHOIS/TLS logs and decoded
+QRIS payload) is available on request and is attached to our hackathon
+submission for pandora-188z.online.
+
+Report generated: 2026-12-06T02:55:00Z (UTC).
+Thank you.
+
+--=-000001a2494f8be0--

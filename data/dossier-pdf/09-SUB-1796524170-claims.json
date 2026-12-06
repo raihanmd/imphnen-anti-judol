@@ -3,7 +3,7 @@
   "team": "JASKDHOIASJDNKSMCNAC",
   "seed_domain": "pandora-188z.online",
   "category_claim": "judol",
-  "found_at": "2026-12-06T02:44:00+07:00",
+  "found_at": "2026-12-06T03:28:00+07:00",
   "claims": [
     {"item_code": "EVID_BASIC", "evidence_page": 3},
     {"item_code": "EVID_ACTIVE", "evidence_page": 3},
@@ -13,6 +13,7 @@
     {"item_code": "KLASTER_3", "evidence_page": 7},
     {"item_code": "KLASTER_DOSSIER", "evidence_page": 7},
     {"item_code": "PAY_QRIS", "evidence_page": 10},
+    {"item_code": "ACT_TICKET", "evidence_page": 14, "ref_id": "NC-EUA-4841 (Namecheap abuse; Resend 01a2494d-6425-7d5d-a55f-1d11ac4f7129)"},
     {"item_code": "PAY_MAP", "evidence_page": 10},
     {"item_code": "ADS_NETWORK", "evidence_page": 3},
     {"item_code": "LEGAL_CLAIM", "evidence_page": 13}

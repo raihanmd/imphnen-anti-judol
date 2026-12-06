@@ -26,8 +26,9 @@ struct EmlParts {
 
 fn parse_eml(raw: &str) -> EmlParts {
     let mut p = EmlParts { to: String::new(), subject: String::new(), text: String::new(), attachments: vec![] };
+    let raw = raw.replace("\r\n", "\n"); // ponytail: LF-normalize only; MIME quirks beyond plain text parts → switch to `mailparse` crate
     // headers until first blank line
-    let (heads, rest) = raw.split_once("\r\n\r\n").unwrap_or((raw, ""));
+    let (heads, rest) = raw.split_once("\n\n").unwrap_or((raw.as_str(), ""));
     for line in heads.lines() {
         let l = line.trim();
         if let Some(v) = l.strip_prefix("To:") {
@@ -54,7 +55,7 @@ fn parse_eml(raw: &str) -> EmlParts {
         return p;
     }
     for part in rest.split(&format!("--{boundary}")) {
-        let part = part.trim_start_matches("\r\n");
+        let part = part.trim_start_matches("\n");
         if part.is_empty() || part.starts_with("--") {
             continue;
         }
@@ -64,14 +65,14 @@ fn parse_eml(raw: &str) -> EmlParts {
                 .lines()
                 .find_map(|l| l.split("filename=\"").nth(1).map(|f| f.trim_end_matches('"').to_string()))
                 .unwrap_or_else(|| "attachment.bin".into());
-            if let Some((_h, b64)) = part.split_once("\r\n\r\n") {
+            if let Some((_h, b64)) = part.split_once("\n\n") {
                 // base64 decode (RFC 4648 tolerant: strip ws)
                 let clean: String = b64.chars().filter(|c| !c.is_whitespace()).collect();
                 if let Some(bytes) = b64_decode(&clean) {
                     p.attachments.push((fname, bytes));
                 }
             }
-        } else if let Some((_h, body)) = part.split_once("\r\n\r\n") {
+        } else if let Some((_h, body)) = part.split_once("\n\n") {
             p.text = body.trim_end().to_string();
         }
     }

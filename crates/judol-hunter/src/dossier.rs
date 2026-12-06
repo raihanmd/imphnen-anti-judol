@@ -1048,9 +1048,13 @@ pub fn build_with_pdf_dir(
 
     // ---------- Laporan dan tindakan ----------
     if has_ticket {
-        tex.push_str("% %%PG_AKT%%\n\\section*{Laporan dan tindakan yang sudah dijalankan}\n\\begin{tabular}{p{3cm}p{6.5cm}p{4.5cm}}\n\\toprule\nJalur & Tujuan & Ref ID \\\\\n\\midrule\n");
+        tex.push_str("\\clearpage\n% %%PG_AKT%%\n\\section*{Laporan dan tindakan yang sudah dijalankan}\n\\begin{tabular}{p{3cm}p{6.5cm}p{4.5cm}}\n\\toprule\nJalur & Tujuan & Ref ID \\\\\n\\midrule\n");
         tex.push_str(&format!("Abuse email & registrar/hosting & {} \\\\\n", esc(&ticket_row)));
         tex.push_str("\\bottomrule\\end{tabular}\n\n");
+        let ticket_img = evidence_dir.join(format!("{stem}-ticket.png"));
+        if ticket_img.exists() {
+            tex_embed(&mut tex, &out_dir_abs, &ticket_img, "Isi laporan abuse yang terkirim (render teks .eml) + tiket registrar");
+        }
     }
     // Suppressed if no ticket — leave the section out entirely.
 

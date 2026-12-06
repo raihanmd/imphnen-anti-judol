@@ -1,0 +1,50 @@
+From: JASKDHOIASJDNKSMCNAC <security@raihanmd.xyz>
+To: Abuse Desk <abuse@namecheap.com>
+Subject: [Abuse Report] Illegal online-gambling site: kubutogel.org (5 live deposit accounts)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8; format=flowed
+
+Dear Abuse Team,
+
+We report an active illegal online gambling ("judol") site operated for the
+Indonesian market and registered through Namecheap:
+
+  Seed:      https://kubutogel.org/
+  Registrar: Namecheap, Inc.
+  Fronting:  Cloudflare
+  Brand:     KUBUTOGEL (togel / slot)
+
+Evidence of gambling operations:
+  - Title: "KUBUTOGEL | Platform Resmi Permainan Angka Togel Dengan Ribuan Game Online"
+  - 16 deposit instruments advertised (BCA, BNI, BRI, DANA, DANAMON, GOPAY,
+    JAGO, LINKAJA, MANDIRI, NEO, OVO, PANIN, PERMATA, QRIS, SEABANK, SHOPEEPAY),
+    minimum deposit Rp10.000, 24/7.
+
+Deposit destination accounts displayed to any registered member (no captcha,
+no e-mail verification, no step-up auth — reproducible by registering an
+account and opening the Deposit menu):
+  - BRI      110401019132508   a/n ANJELI AMANDA
+  - MANDIRI  1330036618106     a/n YUDI PRASYONO UTOMO
+  - BCA      8721507149        a/n EVI EPRIANTI
+  - DANA     085123796087      a/n INI
+  - VIAPULSA 081327966856      (TELKOMSEL 1)
+  These are personal bank/e-wallet accounts openly used as deposit collectors
+  for an illegal gambling operation — directly reportable to the banks and
+  cross-checkable via KYC.
+
+Cluster: 19 verified sibling domains serving the same brand family
+  (kubutogelofficial.id, kubuindah.com, kubugambar.online, madamking.com,
+  warungmadam.com, tradesiafun.vip/com, pl7toto.com, buy138resmi.com, ...),
+  fingerprint-linked via favicon bytes and shared tracker IDs.
+
+Infrastructure churn (certificate transparency, 2026-07-23 .. 2026-11-12):
+  18 TLS certificate issuances for the domain/subdomains in under 4 months.
+
+Please review this domain for suspension/removal per your AUP. The banks
+listed above can independently verify the deposit accounts via KYC.
+
+Full dossier (PDF, with embedded screenshots of the deposit page and the
+account numbers) is available on request.
+
+Report generated: 2026-12-06T02:55:00Z (UTC).
+Thank you.

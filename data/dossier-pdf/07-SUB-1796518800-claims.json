@@ -3,7 +3,7 @@
   "team": "JASKDHOIASJDNKSMCNAC",
   "seed_domain": "kubutogel.org",
   "category_claim": "judol",
-  "found_at": "2026-12-06T02:46:00+07:00",
+  "found_at": "2026-12-06T03:28:00+07:00",
   "claims": [
     {"item_code": "EVID_BASIC", "evidence_page": 4},
     {"item_code": "EVID_ACTIVE", "evidence_page": 4},
@@ -16,6 +16,7 @@
     {"item_code": "LINK_ALT", "evidence_page": 11},
     {"item_code": "PAY_BANK", "evidence_page": 12},
     {"item_code": "PAY_EWALLET", "evidence_page": 12},
+    {"item_code": "ACT_TICKET", "evidence_page": 14, "ref_id": "NC-YST-7364 (Namecheap abuse; Resend 01a2494d-674c-70c5-8815-3d96d3fc163b)"},
     {"item_code": "PAY_MAP", "evidence_page": 12},
     {"item_code": "ADS_NETWORK", "evidence_page": 4}
   ],
