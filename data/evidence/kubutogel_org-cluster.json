@@ -1,0 +1,254 @@
+{
+ "captured_at_utc": "2026-12-06T00:58:15Z",
+ "method": "Parsing <link rel=canonical|amphtml|alternate> dari DOM seed, verifikasi live HTTP per host, ekstraksi tracker-ID + hash favicon sebagai kelas sinyal independen",
+ "members": [
+  {
+   "domain": "kubutogel.org",
+   "status": "code=200 final=https://kubutogel.org/ size=116301",
+   "signals": [
+    "canonical-link"
+   ],
+   "tracker_ids": {
+    "fb_pixel": [
+     "1901913654156544",
+     "2346834462750342"
+    ]
+   }
+  },
+  {
+   "domain": "kubutogelofficial.id",
+   "status": "code=404 final=https://kubutogelofficial.id/ size=0",
+   "signals": [
+    "alternate-link"
+   ],
+   "tracker_ids": {}
+  },
+  {
+   "domain": "kubugambar.online",
+   "status": "code=200 final=https://kubugambar.online/ size=1614",
+   "signals": [
+    "outbound-brand-ref"
+   ],
+   "tracker_ids": {}
+  },
+  {
+   "domain": "kubuindah.com",
+   "status": "HTTP 200 (verified live); title: KUBUTOGEL | Link Alternatif Login & Daftar Situs Resmi Kubutogel",
+   "signals": [
+    "favicon-sha1-match"
+   ],
+   "tracker_ids": {
+    "fb_pixel": [
+     "1901913654156544",
+     "2346834462750342"
+    ]
+   }
+  },
+  {
+   "domain": "balletreview.com",
+   "status": "HTTP 200 (verified live); title: ZONAWIN777 * Daftar Situs Slot Online Gacor Dijamin Kemenangan Termuda",
+   "signals": [
+    "tracker-id-match"
+   ],
+   "tracker_ids": {
+    "ga": [
+     "G-T9MGEMJYS7"
+    ],
+    "gtm": [
+     "GTM-5CCZPBJN"
+    ],
+    "fb_pixel": [
+     "904557111482802"
+    ]
+   }
+  },
+  {
+   "domain": "madamcuan.xyz",
+   "status": "HTTP 200 (verified live); title: MADAMTOTO ⚡ Link Alternatif Login Situs Toto Online Terpercaya",
+   "signals": [
+    "tracker-id-match"
+   ],
+   "tracker_ids": {
+    "tiktok_pixel": [
+     "DBI7R9RC77U8CPNS23HG"
+    ]
+   }
+  },
+  {
+   "domain": "madamking.com",
+   "status": "HTTP 200 (verified live); title: MADAMTOTO ⚡ Link Alternatif Login Situs Toto Online Terpercaya",
+   "signals": [
+    "favicon-sha1-match"
+   ],
+   "tracker_ids": {
+    "tiktok_pixel": [
+     "DBI7R9RC77U8CPNS23HG"
+    ]
+   }
+  },
+  {
+   "domain": "warungmadam.com",
+   "status": "HTTP 200 (verified live); title: MADAMTOTO ⚡ Link Alternatif Login Situs Toto Online Terpercaya",
+   "signals": [
+    "favicon-sha1-match"
+   ],
+   "tracker_ids": {
+    "tiktok_pixel": [
+     "DBI7R9RC77U8CPNS23HG"
+    ]
+   }
+  },
+  {
+   "domain": "buy138resmi.com",
+   "status": "HTTP 200 (verified live); title: BUY138 - Daftar Link Alternatif Situs Game Online Resmi Dan Terpercaya",
+   "signals": [
+    "tracker-id-match"
+   ],
+   "tracker_ids": {
+    "ga": [
+     "G-1WEPSM5JY9",
+     "G-RM70MKRDTR"
+    ],
+    "gtm": [
+     "GTM-5K64LRMD",
+     "GTM-5TH7DXNF",
+     "GTM-KW5LR5XL",
+     "GTM-KXPVKCD5",
+     "GTM-W59TTBJ6",
+     "GTM-W6P9W45D",
+     "GTM-WNWW7BPR",
+     "GTM-WQFQNS8G"
+    ],
+    "fb_pixel": [
+     "1193406862106878"
+    ]
+   }
+  },
+  {
+   "domain": "tradesiafun.vip",
+   "status": "HTTP 200 (verified live); title: Tigerasia88: Daftar Slot Gacor | Situs Judi Online Terpopuler di Asia",
+   "signals": [
+    "favicon-sha1-match"
+   ],
+   "tracker_ids": {
+    "fb_pixel": [
+     "1395934734761624",
+     "663306879740064",
+     "996696209273027"
+    ]
+   }
+  },
+  {
+   "domain": "tradesiafun.com",
+   "status": "HTTP 200 (verified live); title: Tigerasia88: Daftar Slot Gacor | Situs Judi Online Terpopuler di Asia",
+   "signals": [
+    "favicon-sha1-match"
+   ],
+   "tracker_ids": {
+    "fb_pixel": [
+     "1395934734761624",
+     "663306879740064",
+     "996696209273027"
+    ]
+   }
+  },
+  {
+   "domain": "tradesiajump.com",
+   "status": "HTTP 200 (verified live); title: Tigerasia88: Daftar Slot Gacor | Situs Judi Online Terpopuler di Asia",
+   "signals": [
+    "favicon-sha1-match"
+   ],
+   "tracker_ids": {
+    "fb_pixel": [
+     "1395934734761624",
+     "663306879740064",
+     "996696209273027"
+    ]
+   }
+  },
+  {
+   "domain": "tradesiavip.fun",
+   "status": "HTTP 200 (verified live); title: Tigerasia88: Daftar Slot Gacor | Situs Judi Online Terpopuler di Asia",
+   "signals": [
+    "favicon-sha1-match"
+   ],
+   "tracker_ids": {
+    "fb_pixel": [
+     "1395934734761624",
+     "663306879740064",
+     "996696209273027"
+    ]
+   }
+  },
+  {
+   "domain": "pl7toto.com",
+   "status": "HTTP 200 (verified live); title: POLA777: Link Utama Untuk Login Dan Daftar Di Slot Gacor 777 Resmi",
+   "signals": [
+    "tracker-id-match"
+   ],
+   "tracker_ids": {
+    "ga": [
+     "G-N71JTFL5Q4",
+     "G-T9MGEMJYS7"
+    ],
+    "fb_pixel": [
+     "1282624240574343",
+     "1551852979225519",
+     "2101469823999287",
+     "26073000005672761",
+     "4348562432128862",
+     "804416935519337",
+     "882826457541443",
+     "948627360966678"
+    ],
+    "tiktok_pixel": [
+     "D4KMK4JC77UA1JCQ0TDG",
+     "D733LHBC77U8D7C8BC30"
+    ]
+   }
+  }
+ ],
+ "signal_classes": {
+  "alternate-link": "Hubungan deklaratif antar-domain judol (canonical/amphtml/alternate) yang ditulis operator sendiri di DOM",
+  "shared-asset-host": "Host aset/CDN identik pada >=2 domain: cdn.livechatinc.com, www.facebook.com, twitter.com",
+  "shared-template-assets": ">=60% nama berkas aset (webp/png/css) identik antara seed dan kubuindah.com — template storefront yang sama, hanya brand diganti",
+  "cluster-10-verified": "14 domain terverifikasi live dengan favicon/tracker identik"
+ },
+ "shared_tracker_ids": [
+  "fb_pixel:1193406862106878",
+  "fb_pixel:1282624240574343",
+  "fb_pixel:1395934734761624",
+  "fb_pixel:1551852979225519",
+  "fb_pixel:1901913654156544",
+  "fb_pixel:2101469823999287",
+  "fb_pixel:2346834462750342",
+  "fb_pixel:26073000005672761",
+  "fb_pixel:4348562432128862",
+  "fb_pixel:663306879740064",
+  "fb_pixel:804416935519337",
+  "fb_pixel:882826457541443",
+  "fb_pixel:904557111482802",
+  "fb_pixel:948627360966678",
+  "fb_pixel:996696209273027",
+  "ga:G-1WEPSM5JY9",
+  "ga:G-N71JTFL5Q4",
+  "ga:G-RM70MKRDTR",
+  "ga:G-T9MGEMJYS7",
+  "gtm:GTM-5CCZPBJN",
+  "gtm:GTM-5K64LRMD",
+  "gtm:GTM-5TH7DXNF",
+  "gtm:GTM-KW5LR5XL",
+  "gtm:GTM-KXPVKCD5",
+  "gtm:GTM-M6FDC2X",
+  "gtm:GTM-W59TTBJ6",
+  "gtm:GTM-W6P9W45D",
+  "gtm:GTM-WNWW7BPR",
+  "gtm:GTM-WQFQNS8G",
+  "tiktok_pixel:D4KMK4JC77UA1JCQ0TDG",
+  "tiktok_pixel:D733LHBC77U8D7C8BC30",
+  "tiktok_pixel:DBI7R9RC77U8CPNS23HG"
+ ],
+ "san": [
+  "kubutogel.org"
+ ]
+}

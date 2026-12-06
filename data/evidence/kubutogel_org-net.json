@@ -1,0 +1,44 @@
+{
+ "captured_at_utc": "2026-12-06T00:57:48Z",
+ "commands": [
+  {
+   "cmd": "curl -sSIL -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWeb...' https://kubutogel.org/",
+   "output": "HTTP/2 403 \r\ndate: Sun, 06 Dec 2026 00:57:40 GMT\r\ncontent-type: text/html\r\ncache-control: private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0\r\nexpires: Thu, 01 Jan 1970 00:00:01 GMT\r\nreferrer-policy: same-origin\r\nx-frame-options: SAMEORIGIN\r\nset-cookie: __cf_bm=TrOB9Bnrf5OwAhuiNtCNU0RExDPZtZrtQwjkGjcL1j8-1796518660.7220247-1.0.1.1-ltUMpAMi_5D2b.0gJdW.GMgTS7.oISgpb_HCf5sAq7tCtAzZOOY1TMsAIXajrM68wufo4RbRdNnO4vZVG2RZAXE34kKCYfsj9nBTwlbdJ8xHAbHCbbp30lKuV1Kxhc_n; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=kubutogel.org; Expires=Sun, 06 Dec 2026 01:27:40 GMT\r\nserver: cloudflare\r\ncf-ray: a657567d8d13b809-CGK"
+  },
+  {
+   "cmd": "curl -sSL -o /dev/null -w ... https://kubutogel.org/",
+   "output": "final=https://kubutogel.org/ code=200 size=116301 hops=0"
+  },
+  {
+   "cmd": "dig +short A kubutogel.org",
+   "output": "207.89.22.11\n207.89.22.10"
+  },
+  {
+   "cmd": "dig +short NS kubutogel.org",
+   "output": "fish.ns.cloudflare.com.\nmalcolm.ns.cloudflare.com."
+  },
+  {
+   "cmd": "whois kubutogel.org | grep -Ei 'registrar|created|expiry'",
+   "output": "Registrar WHOIS Server: whois.namecheap.com\nRegistrar URL: http://www.namecheap.com\nUpdated Date: 2026-12-05T11:31:48Z\nCreation Date: 2023-01-03T07:30:24Z\nRegistry Expiry Date: 2028-01-03T07:30:24Z\nRegistrar: NameCheap, Inc."
+  },
+  {
+   "cmd": "openssl s_client -connect kubutogel.org:443 -servername kubutogel.org | openssl x509 -text",
+   "output": "DNS:kubutogel.org\nissuer=C=US, O=Google Trust Services, CN=WE1"
+  }
+ ],
+ "tls": {
+  "san": [
+   "kubutogel.org"
+  ],
+  "issuer": "C=US, O=Google Trust Services, CN=WE1"
+ },
+ "ip_asn_table": [
+  {
+   "ip": "207.89.22.11",
+   "asn": "13335",
+   "org": "207.89.22.0/24 | GB",
+   "country": "207.89.22.11"
+  }
+ ],
+ "origin_note": "CONNECTED(00000003)"
+}

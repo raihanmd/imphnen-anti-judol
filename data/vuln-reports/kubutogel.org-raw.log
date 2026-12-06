@@ -1,0 +1,43 @@
+## headers
+HTTP/2 403 
+date: Sun, 06 Dec 2026 01:00:46 GMT
+content-type: text/html
+cache-control: private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0
+expires: Thu, 01 Jan 1970 00:00:01 GMT
+referrer-policy: same-origin
+x-frame-options: SAMEORIGIN
+set-cookie: __cf_bm=3rJQMewfnLNszKpsNKLw.M5Fw9w7lHYJfRYnAr7CZwg-1796518846.8705769-1.0.1.1-1ct1gXCJQTZoiazeyy5.wq.BE7iz038gPZDZrdsKuM0kTAeKcemsQGgvRDRLEjtl9uWnDXRodbRRIvmFCy20F6cNCTXo6hGSb.xTIYM9nGZ2ZfdghsiGPZchse1qtAhg; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=kubutogel.org; Expires=Sun, 06 Dec 2026 01:30:46 GMT
+server: cloudflare
+cf-ray: a6575b08ed76e77e-CGK
+
+## robots
+User-agent: *
+Allow: /
+Allow: /rules-game
+Allow: /history/number
+Allow: /dream-book
+Allow: /referral
+Allow: /support
+Allow: /forgot/password
+Allow: /vip
+Allow: /promotion
+Allow: /register
+Allow: /sitemap.xml
+
+User-agent: spambot
+Disallow: /
+
+User-agent: Lumen
+Disallow: /
+
+User-agent: LumenDatabase
+Disallow: /
+
+User-agent: ChillingEffects
+Disallow: /
+
+User-agent: LumenBot
+Disallow: /
+
+Sitemap: https://kubutogel.org/sitemap.xml
+[200]

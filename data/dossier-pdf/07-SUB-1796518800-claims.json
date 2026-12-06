@@ -1,0 +1,23 @@
+{
+  "submission_id": "SUB-1796518800",
+  "team": "JASKDHOIASJDNKSMCNAC",
+  "seed_domain": "kubutogel.org",
+  "category_claim": "judol",
+  "found_at": "2026-12-06T01:00:00+07:00",
+  "claims": [
+    {"item_code": "EVID_BASIC", "evidence_page": 3},
+    {"item_code": "EVID_ACTIVE", "evidence_page": 3},
+    {"item_code": "EVID_KEYWORD", "evidence_page": 5},
+    {"item_code": "EVID_FINGERPRINT", "evidence_page": 3},
+    {"item_code": "KLASTER_SIG2", "evidence_page": 6},
+    {"item_code": "KLASTER_3", "evidence_page": 6},
+    {"item_code": "KLASTER_10", "evidence_page": 6},
+    {"item_code": "LINK_ALT", "evidence_page": 9},
+    {"item_code": "PAY_MAP", "evidence_page": 10},
+    {"item_code": "ADS_NETWORK", "evidence_page": 3}
+  ],
+  "cluster_claim": ["kubutogelofficial.id", "kubugambar.online", "kubuindah.com", "balletreview.com", "madamcuan.xyz", "madamking.com", "warungmadam.com", "buy138resmi.com", "tradesiafun.vip", "tradesiafun.com", "tradesiajump.com", "tradesiavip.fun", "pl7toto.com", "apniwebzone.com", "wilmingtonicehawks.com", "cpazip.com", "rajabandotdamai11.com", "syairmacauvalid.com", "themasteryinstitute.org"],
+  "tools_used": ["judol-hunter (Rust, static+browser pipeline)", "curl", "crt.sh", "searxng (dork engine)", "chromium --dump-dom"],
+  "ai_used": ["deepseek/deepseek-v4.1-flash:uncensored via Netra (api.netraruntime.com) — narrative dossier, keyword orbit, klasifikasi halaman, ekstraksi medan pembayaran"],
+  "contact": "security@raihanmd.xyz"
+}

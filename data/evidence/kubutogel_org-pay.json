@@ -1,0 +1,11 @@
+{
+ "banks": [],
+ "ewallets": [],
+ "va_prefixes": [],
+ "qris_lines": [],
+ "qris_raw": [],
+ "deposit_urls": [],
+ "notes": [
+  "PAYMAP instrumen=16 (BCA, BNI, BRI, DANA, DANAMON, GOPAY, JAGO, LINKAJA, MANDIRI, NEO, OVO, PANIN, PERMATA, QRIS, SEABANK, SHOPEEPAY); minimum=Rp5.000; jam=24/7 (terpampang di DOM)"
+ ]
+}

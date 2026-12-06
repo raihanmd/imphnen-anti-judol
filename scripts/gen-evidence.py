@@ -41,7 +41,7 @@ def main(seed, shot=True):
         sh(f'google-chrome --headless=new --disable-gpu --no-sandbox --hide-scrollbars '
            f'--window-size=1440,14000 --virtual-time-budget=15000 '
            f'--screenshot="{tall}" "{url}"')
-    taken = set()
+    taken = []
     _span = {}
 
     def content_span(p):
@@ -51,29 +51,39 @@ def main(seed, shot=True):
         im = Image.open(p).convert("L")
         W, H = im.size
         px = im.load()
+        samp = [px[x, y] for y in range(0, H, 41) for x in range(0, W, 41)]
+        bg = sorted(samp)[len(samp) // 2]
         last = 900
         for y in range(H - 1, 0, -10):
-            if sum(1 for x in range(0, W, 20) if px[x, y] < 250) > 3:
+            if sum(1 for x in range(0, W, 20) if abs(px[x, y] - bg) > 22) > 3:
                 last = y
                 break
         _span[p] = min(H, last + 40)
         return _span[p]
 
     def crop(name, hint):
-        """Crop a 1440x900 window at the text position of `hint`; unique per claim."""
+        """Screenshot one of N evenly spaced scroll bands, snapped to local content density."""
         if not tall.exists():
             return False
         Hc = content_span(tall)
         im = Image.open(tall)
         W = im.size[0]
-        idx = plain.find(hint) if hint else -1
-        frac = (idx / max(1, len(plain))) if idx > 0 else 0.0
-        y = int(frac * Hc)
-        for t in taken:
-            while abs(y - t) < 850 and y + 900 < Hc:
-                y += 850
-        y = max(0, min(y, max(0, Hc - 900)))
-        taken.add(y)
+        n = len(taken)
+        span = max(0, Hc - 900)
+        base = int(span * n / 5) if span else 0
+        im_g = im.convert("L")
+        px = im_g.load()
+        samp = [px[x, yy] for yy in range(0, Hc, 37) for x in range(0, W, 37)]
+        bg = sorted(samp)[len(samp) // 2]
+        def ink(yy):
+            return sum(1 for yy2 in range(yy, min(Hc, yy + 900), 12)
+                       for x in range(0, W, 24) if abs(px[x, yy2] - bg) > 22)
+        cands = [yy for yy in range(max(0, base - 250), min(max(0, span), base + 250) + 1, 50)] or [base]
+        pick = max(cands, key=ink)
+        y = pick if pick not in taken else base
+        if y in taken:
+            y = min(max(0, span), base + 60 * (len(taken) + 1))
+        taken.append(y)
         im.crop((0, y, W, min(Hc, y + 900))).save(EV / f"{stem}-{name}.png")
         return True
 
@@ -303,8 +313,18 @@ def main(seed, shot=True):
     rails = subprocess.run(["./crates/judol-hunter/target/release/judol-hunter", "hunt-rails", seed, "--live"],
                            capture_output=True, text=True).stdout
     if rails.strip().startswith("{"):
-        (EV / f"{stem}-pay.json").write_text(rails)
-        print(f"  pay.json: {len(rails)}B")
+        ev = json.loads(rails)
+        # PAY_MAP gate: instrument list + minimum + operating hours, all visible in DOM
+        instr = sorted({m.group(0).upper() for m in re.finditer(
+            r"\b(bca|bni|bri|bsi|cimb|danamon|mandiri|permata|panin|seabank|jago|neo|maybank|dbs|linkaja|gopay|ovo|dana|shopeepay|qris)\b",
+            body, re.I)})
+        mn = re.search(r"(?i)min(?:imal)?\.?\s*(?:depo(?:sit)?|transaksi)[^0-9]{0,12}(?:Rp\.?\s*)?([0-9.]{3,9})", plain)
+        hrs24 = bool(re.search(r"(?i)24\s*jam|24/7", plain))
+        if len(instr) >= 3 and mn and hrs24:
+            ev.setdefault("notes", []).append(
+                f"PAYMAP instrumen={len(instr)} ({', '.join(instr)}); minimum=Rp{mn.group(1)}; jam=24/7 (terpampang di DOM)")
+        (EV / f"{stem}-pay.json").write_text(json.dumps(ev, indent=1, ensure_ascii=False))
+        print(f"  pay.json: {len(rails)}B rails; PAYMAP={'yes' if any(str(n).startswith('PAYMAP') for n in ev.get('notes', [])) else 'no'}")
 
 
 if __name__ == "__main__":

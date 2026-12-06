@@ -894,6 +894,10 @@ pub fn build_with_pdf_dir(
         .filter(|r| r.code.starts_with("PAY_"))
         .map(|r| (r.code, r.dasar.clone()))
         .collect();
+    let paymap_note = pay_ev.and_then(|pe| pe.notes.iter().find(|n| n.starts_with("PAYMAP")).cloned());
+    if let Some(n) = &paymap_note {
+        book.push("PAY_MAP", n.trim_start_matches("PAYMAP ").to_string());
+    }
     let pay_has_notes = pay_ev.map(|pe| !pe.va_prefixes.is_empty() || !pe.notes.is_empty()).unwrap_or(false);
     if !pay_rows.is_empty() || qris_parsed.is_some() || pay_has_notes {
         tex.push_str("\\clearpage\n% %%PG_PAY%%\n\\section*{Instrumen pembayaran (halaman deposit)}\n");
