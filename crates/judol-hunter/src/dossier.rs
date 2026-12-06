@@ -29,6 +29,31 @@ fn tex_embed(tex: &mut String, out_dir: &Path, img: &Path, caption: &str) {
     ));
 }
 
+/// Wall-clock label of an evidence file (mtime) — "screenshot ber-timestamp".
+fn capture_label(p: &Path) -> String {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let secs = std::fs::metadata(p).and_then(|m| m.modified()).ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_secs()).unwrap_or(0);
+    if secs == 0 { return String::new(); }
+    // WIB = UTC+7
+    let wib = secs + 7 * 3600;
+    let (days, rem) = (wib / 86400, wib % 86400);
+    let (h, mi) = (rem / 3600, (rem % 3600) / 60);
+    // days since epoch -> civil date (Howard Hinnant)
+    let z = days as i64 + 719468;
+    let era = if z >= 0 { z } else { z - 146096 } / 146097;
+    let doe = (z - era * 146097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let y = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = if m <= 2 { y + 1 } else { y };
+    format!("{:04}-{:02}-{:02} {:02}:{:02} WIB", y, m, d, h, mi)
+}
+
 const PREAMBLE: &str = r#"\documentclass[11pt,a4paper]{article}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -750,7 +775,7 @@ pub fn build_with_pdf_dir(
     tex.push_str("\\clearpage\n% %%PG_BUKTI%%\n\\section*{Bukti situs aktif saat diperiksa}\n");
     tex.push_str("\\textbf{Item didukung:} EVID\\_BASIC, EVID\\_ACTIVE.\\n\\n");
     if let Some(img) = home_img.as_ref() {
-        tex_embed(&mut tex, &out_dir_abs, img, &format!("Screenshot halaman aktif — {} (URL dan waktu terlihat)", d.canon));
+        tex_embed(&mut tex, &out_dir_abs, img, &format!("Screenshot halaman aktif {} — diambil {} (waktu ambil berkas bukti)", d.canon, capture_label(img)));
     }
     if let Some(n) = &net {
         // verbatim command log
@@ -904,9 +929,11 @@ pub fn build_with_pdf_dir(
     let pay_has_notes = pay_ev.map(|pe| !pe.va_prefixes.is_empty() || !pe.notes.is_empty()).unwrap_or(false);
     if !pay_rows.is_empty() || qris_parsed.is_some() || pay_has_notes {
         tex.push_str("\\clearpage\n% %%PG_PAY%%\n\\section*{Instrumen pembayaran (halaman deposit)}\n");
-        tex.push_str("\\textbf{Item didukung:} PAY\\_BANK, PAY\\_EWALLET, PAY\\_VA, PAY\\_QRIS.\\n\\n");
+        let pay_supported: Vec<&str> = pay_rows.iter().map(|(c, _)| *c).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
+        let pay_label = pay_supported.iter().map(|c| c.replace('_', "\\_")).collect::<Vec<_>>().join(", ");
+        tex.push_str(&format!("\\textbf{{Item didukung:}} {}.\\n\\n", pay_label));
         for (i, img) in deposit_imgs.iter().take(4).enumerate() {
-            tex_embed(&mut tex, &out_dir_abs, img, &format!("Screenshot halaman deposit — instrumen ke-{} (nomor rekening + atas nama terpampang)", i + 1));
+            tex_embed(&mut tex, &out_dir_abs, img, &format!("Screenshot halaman deposit — instrumen pembayaran yang terpampang (QRIS/rekening/e-wallet), bukti ke-{}", i + 1));
         }
         tex.push_str("Instrumen terpampang pada halaman deposit yang dianalisis.\n\n");
         if let Some(pe) = pay_ev {
@@ -1020,7 +1047,10 @@ pub fn build_with_pdf_dir(
     }
     if !imgs.is_empty() {
         tex.push_str("% %%PG_APPENDIX%%\n\\section*{Appendiks A — Screenshot bukti}\n");
-        for (idx, img) in imgs.iter().enumerate() {
+        let appendix: Vec<&PathBuf> = imgs.iter()
+            .filter(|p| p.metadata().map(|m| m.len() > 30_000).unwrap_or(false))
+            .collect();
+        for (idx, img) in appendix.iter().enumerate() {
             let dest = out_dir_abs.join(img.file_name().unwrap());
             std::fs::copy(img, &dest).map_err(|e| format!("copy {}: {e}", img.display()))?;
             let fname = dest.file_name().unwrap().to_string_lossy().to_string();

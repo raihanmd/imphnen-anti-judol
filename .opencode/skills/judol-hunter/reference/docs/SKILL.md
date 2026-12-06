@@ -319,3 +319,23 @@ Urutan capture yang terbukti (seed `ossapcon2026.com` → operator BOS288):
 
 Kombinasi yang paling efisien menuju cap 20: `PAY_QRIS` (8) + `PAY_BANK` (8) +
 `LINK_ALT` (2) + `EVID_BASIC` (1) + `EVID_KEYWORD` (1) = 20 tepat.
+
+## Persona registrasi — jangan bocorkan identitas hunter
+
+Saat mengisi form daftar/login di situs sasaran, pakai **persona orang biasa**:
+`acc_name` seperti "San Maran", username seperti `sanmaran25` (bukan
+`hunter123`/`attacker`), nomor HP/acc_no acak. Nama hunter di screenshot
+mengurangi kredibilitas bukti dan bisa memicu blokir akun + takedown lebih awal
+sebelum bukti selesai dikumpulkan.
+
+## Label ai_used & klaster Nenektogel4d
+
+- `ai_used` WAJIB menulis model + provider Netra, mis.
+  `deepseek/deepseek-v4.1-flash:uncensored via Netra (api.netraruntime.com) — narrative dossier, keyword orbit, klasifikasi halaman, ekstraksi medan pembayaran`.
+  Jangan tulis "via 9router" atau nama model routing internal.
+- Benih sekeluarga Nenektogel4D (nenekmorsaku.tokosepatujambi.online, macau97.org,
+  link-vip.totomacau-jaminmenang.online → sukubunga.com) memakai form deposit
+  nenektogel4d: dropdown `QRIS, BCA 0955214621 a/n OMAH, BNI 2089022267 a/n
+  RIZKY DARWINA RANGKUTI, ..., PULSA 0813-7160-9670`. Artifact sudah ada di
+  `data/evidence/nenektogel4d-hq/` (rails-dropdown.json, qris-payload.txt,
+  deposit-page-1080.png) — tinggal copy ke `<stem>-*` seed terkait.

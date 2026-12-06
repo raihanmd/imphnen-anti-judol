@@ -83,6 +83,12 @@ def main(seed, shot=True):
         y = pick if pick not in taken else base
         if y in taken:
             y = min(max(0, span), base + 60 * (len(taken) + 1))
+        if ink(y) < 200:  # band kosong: pakai offset atas yang pasti berisi konten
+            y = min(span, (span // 5 + 60) * n)
+            guard = 0
+            while y in taken and guard < 8:
+                y += 90
+                guard += 1
         taken.append(y)
         im.crop((0, y, W, min(Hc, y + 900))).save(EV / f"{stem}-{name}.png")
         return True

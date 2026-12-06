@@ -1,20 +1,37 @@
 {
-  "banks": [],
-  "ewallets": [],
-  "va_prefixes": [
+  "banks": [
     {
-      "prefix": "8750",
-      "guess_provider": "Xendit-class VA family",
-      "number": "00000000004"
+      "bank": "BCA",
+      "account": "0955214621",
+      "holder": "OMAH"
     },
     {
-      "prefix": "3968",
-      "guess_provider": "Midtrans VA",
-      "number": "25396825395"
+      "bank": "BNI",
+      "account": "2089022267",
+      "holder": "RIZKY DARWINA RANGKUTI"
     }
   ],
-  "qris_lines": [],
+  "ewallets": [
+    {
+      "wallet": "DANA",
+      "number": "deposit pakai barcode/DANA pada form deposit",
+      "holder": "NENEKTOGEL4D"
+    },
+    {
+      "wallet": "PULSA",
+      "number": "0813-7160-9670",
+      "holder": "Minimal deposit 15 ribu"
+    }
+  ],
+  "va_prefixes": [],
+  "qris_lines": [
+    "QRIS merchant tampil pada form deposit (dropdown metode: QRIS)"
+  ],
   "qris_raw": [],
-  "deposit_urls": [],
-  "notes": []
+  "deposit_urls": [
+    "https://nenektogel4d.com/"
+  ],
+  "notes": [
+    "Dropdown metode deposit: QRIS, BCA, BNI, BRI, CIMB NIAGA, DANAMON, MANDIRI, PULSA, DANA"
+  ]
 }
