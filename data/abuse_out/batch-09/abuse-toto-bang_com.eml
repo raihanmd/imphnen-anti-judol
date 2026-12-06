@@ -1,0 +1,51 @@
+From: JASKDHOIASJDNKSMCNAC <security@raihanmd.xyz>
+To: Abuse Desk <abuse@namecheap.com>
+Subject: [Abuse Report] Illegal online-gambling site: toto-bang.com (redirect chain to nenektogel4d, 2 named bank accounts + QRIS NMID)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8; format=flowed
+
+Dear Abuse Team,
+
+We report an active illegal online-gambling ("judol") site operated for the
+Indonesian market and registered through Namecheap:
+
+  Seed:      https://toto-bang.com/  (registered via Namecheap, Inc.)
+  Chain:     toto-bang.com -> toto-joa.com -> wings-of-evolution.totomacau-wajibmenang.online -> sukubunga.com -> nenekmorsaku.tokosepatujambi.online/Register.aspx
+             (4-hop redirect chain, verified with curl at each hop; every
+             "DAFTAR"/"LOGIN" button on the parked front sites points into
+             this chain)
+
+Brand: NENEKTOGEL4D / Toto Macau 4D (togel / slot / live casino).
+
+Payment rails exposed in the members' deposit area (reachable after a free
+registration that has no captcha and no e-mail verification):
+
+  - BCA   0955214621   a/n OMAH
+  - BNI   2089022267   a/n RIZKY DARWINA RANGKUTI
+  - PULSA 0813-7160-9670 (Telkomsel top-up, min Rp15.000)
+  - Dynamic QRIS from acquirer COM.NOBUBANK.WWW:
+      NMID ID1026604835383, merchant "SINTA DIGITAL", GARUT (CRC 9D3F valid).
+    The same acquirer/POSP (991800020001) is also used by other gambling
+    sites we have documented, so the payment processor can be identified
+    from the NMID alone.
+
+Operator contact channels (for attribution):
+  WhatsApp +62 895-6352-03115, Telegram t.me/nenekkusayang, LiveChat,
+  agent referrer endpoint bsapp.stableconnects.com/nenek/nenek.
+
+Infrastructure churn: 11 TLS certificate issuances across the chain between
+2026-10-09 and 2026-12-04 (CT logs), consistent with fast-rotating mirror
+infrastructure.
+
+Gambling is prohibited in Indonesia (UU ITE, PP 12/2021). The named bank
+accounts and the QRIS NMID are directly verifiable via bank KYC and the
+QRIS/BI registry, making suspension straightforward.
+
+Please review this domain (and the chain above, several legs also on
+Namecheap) for suspension/removal per your AUP.
+
+A full dossier (PDF with embedded screenshots of the deposit page and the
+decoded QRIS payload) is available on request.
+
+Report generated: 2026-12-06 (UTC).
+Thank you.

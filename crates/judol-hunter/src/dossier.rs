@@ -581,6 +581,9 @@ pub fn build_with_pdf_dir(
     if cluster_total >= 10 {
         book.push("KLASTER_10", format!("\u{2265}10 domain terverifikasi ({cluster_total})"));
     }
+    if let Some(chain) = clu.as_ref().and_then(|c| c.signal_classes.get("ads-redirect-chain")) {
+        book.push("ADS_REDIRECT", format!("{}", chain.lines().next().unwrap_or(chain)));
+    }
     if let Some(c) = &clu {
         if c.cert_timeline.len() >= 4 && cluster_total >= 3 {
             book.push("KLASTER_DOSSIER", format!(

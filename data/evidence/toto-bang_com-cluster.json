@@ -1,0 +1,132 @@
+{
+ "members": [
+  {
+   "domain": "toto-joa.com",
+   "status": "HTTP 200 — pengganti penuh toto-bang.com (301 redirect); template NENEKTOGEL4D/Toto Macau 4D; konten SPA Shopify-look",
+   "signals": [
+    "ads-redirect-hop1",
+    "template-nenektogel4d"
+   ]
+  },
+  {
+   "domain": "wings-of-evolution.totomacau-wajibmenang.online",
+   "status": "HTTP 200 — halaman transisi rantai (redirect CTA DAFTAR/LOGIN)",
+   "signals": [
+    "ads-redirect-hop2",
+    "cta-wings-of-evolution"
+   ]
+  },
+  {
+   "domain": "sukubunga.com",
+   "status": "HTTP 200 — domain broker nama-nama (login/daftar nenek)",
+   "signals": [
+    "ads-redirect-hop3",
+    "url-slug-layar: /daftarnenek /loginnenek"
+   ]
+  },
+  {
+   "domain": "nenekmorsaku.tokosepatujambi.online",
+   "status": "HTTP 200 — halaman ASP.NET Register/Login (ujung rantai, backoffice nenektogel4d)",
+   "signals": [
+    "ads-redirect-hop4-endpoint",
+    "aspx-backoffice",
+    "operator-contact-wa/telegram"
+   ]
+  },
+  {
+   "domain": "nenektogel4d-1.com",
+   "status": "Domain promo/konten NENEKTOGEL4D yang dirujuk dari halaman",
+   "signals": [
+    "brand-token-nenektogel4d"
+   ]
+  },
+  {
+   "domain": "tokolontong.com",
+   "status": "Domain pendukung (redirect WA/tele), sebagian 404",
+   "signals": [
+    "support-tele-wa"
+   ]
+  },
+  {
+   "domain": "amp.nenektogel4ddhb2.com",
+   "status": "AMP alt-domain yang dirujuk dari halaman",
+   "signals": [
+    "amphtml-alternate"
+   ]
+  }
+ ],
+ "signal_classes": {
+  "ads-redirect-chain": "Rantai iklan/redirect 4 hop: toto-bang.com → toto-joa.com → wings-of-evolution.totomacau-wajibmenang.online → sukubunga.com → nenekmorsaku.tokosepatujambi.online/Register.aspx (lebih pendek dari batas 5, terdokumentasi dengan curl di tiap hop)",
+  "operator-contact": "Kanal operator di ujung rantai: WA +62 895-6352-03115, Telegram t.me/nenekkusayang, LiveChat aktif, plus kode rujukan agent (bsapp.stableconnects.com/nenek/nenek)",
+  "cert-rotation-timeline": "11 penerbitan sertifikat sepanjang rantai (2026-10-09 s/d 2026-12-04) via certspotter/CT log"
+ },
+ "shared_tracker_ids": [],
+ "cert_timeline": [
+  {
+   "not_before": "2026-10-09",
+   "dns_names": [
+    "sukubunga.com"
+   ]
+  },
+  {
+   "not_before": "2026-10-12",
+   "dns_names": [
+    "sukubunga.com"
+   ]
+  },
+  {
+   "not_before": "2026-10-24",
+   "dns_names": [
+    "totomacau-wajibmenang.online"
+   ]
+  },
+  {
+   "not_before": "2026-10-24",
+   "dns_names": [
+    "totomacau-wajibmenang.online"
+   ]
+  },
+  {
+   "not_before": "2026-11-02",
+   "dns_names": [
+    "sukubunga.com"
+   ]
+  },
+  {
+   "not_before": "2026-11-19",
+   "dns_names": [
+    "nenektogel-meroket.totomacau-wajibmenang.online"
+   ]
+  },
+  {
+   "not_before": "2026-11-26",
+   "dns_names": [
+    "toto-bang.com"
+   ]
+  },
+  {
+   "not_before": "2026-11-26",
+   "dns_names": [
+    "toto-bang.com"
+   ]
+  },
+  {
+   "not_before": "2026-12-02",
+   "dns_names": [
+    "www.toto-joa.com"
+   ]
+  },
+  {
+   "not_before": "2026-12-04",
+   "dns_names": [
+    "toto-joa.com"
+   ]
+  },
+  {
+   "not_before": "2026-12-04",
+   "dns_names": [
+    "toto-joa.com"
+   ]
+  }
+ ]
+}

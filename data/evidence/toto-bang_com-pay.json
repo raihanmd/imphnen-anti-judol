@@ -1,0 +1,43 @@
+{
+ "banks": [
+  {
+   "bank": "BCA",
+   "account": "0955214621",
+   "holder": "OMAH"
+  },
+  {
+   "bank": "BNI",
+   "account": "2089022267",
+   "holder": "RIZKY DARWINA RANGKUTI"
+  }
+ ],
+ "ewallets": [
+  {
+   "wallet": "PULSA",
+   "number": "081371609670",
+   "holder": "Telkomsel (topup pulsa, min 15rb)"
+  }
+ ],
+ "va_prefixes": [
+  {
+   "prefix": "8750",
+   "guess_provider": "Xendit-class VA family",
+   "number": "00000000004"
+  },
+  {
+   "prefix": "3968",
+   "guess_provider": "Midtrans VA",
+   "number": "25396825395"
+  }
+ ],
+ "qris_lines": [],
+ "qris_raw": [],
+ "deposit_urls": [
+  "https://nenekmorsaku.tokosepatujambi.online/Sub/Sub_Deposit.aspx"
+ ],
+ "notes": [
+  "Rails diambil dari area member (/Sub/Sub_Deposit.aspx) setelah register; publik tidak memuat nomor rekening",
+  "Metode QRIS memakai bill dynamic dari acquirer COM.NOBUBANK.WWW (sama dengan merchant lain di klaster judol berbeda) — PG reuse lintas operator",
+  "BRI/CIMB/DANAMON/MANDIRI hanya 'TRANSFER VIA QRIS' (tanpa nomor rekening statis)"
+ ]
+}
