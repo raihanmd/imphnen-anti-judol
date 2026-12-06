@@ -17,10 +17,40 @@
      "3628938210734703"
     ]
    }
+  },
+  {
+   "domain": "pandora188.com",
+   "status": "HTTP 200 live; brand-klaster PANDORA188; final=https://pandora188.com/",
+   "signals": [
+    "brand-token-verified-live"
+   ]
+  },
+  {
+   "domain": "pandora188.vip",
+   "status": "HTTP 200 live; brand-klaster PANDORA188; final=https://pandora188.vip/",
+   "signals": [
+    "brand-token-verified-live"
+   ]
+  },
+  {
+   "domain": "situspandora188.com",
+   "status": "HTTP 200 live; brand-klaster PANDORA188; final=https://openaccessebooks.com/",
+   "signals": [
+    "brand-token-verified-live"
+   ]
+  },
+  {
+   "domain": "pandora188slot.com",
+   "status": "HTTP 200 live; brand-klaster PANDORA188; final=https://pandora188slot.com/",
+   "signals": [
+    "brand-token-verified-live"
+   ]
   }
  ],
  "signal_classes": {
-  "alternate-link": "Hubungan deklaratif antar-domain judol (canonical/amphtml/alternate) yang ditulis operator sendiri di DOM"
+  "alternate-link": "Hubungan deklaratif antar-domain judol (canonical/amphtml/alternate) yang ditulis operator sendiri di DOM",
+  "cert-rotation-timeline": "6 penerbitan sertifikat dalam 3,5 bulan (2026-09-10 s/d 2026-11-22) via certspotter; subdomain login. muncul sekali lalu dihapus; pola reissue ~2 mingguan",
+  "brand-token-verified-live": "Token brand PANDORA188 dipakai lintas domain saudara yang masih aktif (verifikasi live)"
  },
  "shared_tracker_ids": [
   "fb_pixel:2024454385032607",
@@ -30,5 +60,44 @@
  "san": [
   "pandora-188z.online",
   "*.pandora-188z.online"
+ ],
+ "cert_timeline": [
+  {
+   "not_before": "2026-09-10",
+   "dns_names": [
+    "*.pandora-188z.online",
+    "pandora-188z.online"
+   ]
+  },
+  {
+   "not_before": "2026-09-11",
+   "dns_names": [
+    "login.pandora-188z.online"
+   ]
+  },
+  {
+   "not_before": "2026-09-25",
+   "dns_names": [
+    "*.pandora-188z.online"
+   ]
+  },
+  {
+   "not_before": "2026-10-05",
+   "dns_names": [
+    "www.pandora-188z.online"
+   ]
+  },
+  {
+   "not_before": "2026-10-17",
+   "dns_names": [
+    "*.pandora-188z.online"
+   ]
+  },
+  {
+   "not_before": "2026-11-22",
+   "dns_names": [
+    "*.pandora-188z.online"
+   ]
+  }
  ]
 }

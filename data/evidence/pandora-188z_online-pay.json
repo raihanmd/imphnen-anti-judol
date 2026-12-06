@@ -15,6 +15,7 @@
  "notes": [
   "PAYMAP instrumen=3 metode deposit (QRIS, Bank/VA, Pulsa) + bank BCA, BNI, BRI, MANDIRI, DANAMON, PERMATA via NEXUSPAY; minimum=Rp10.000; maksimum=Rp1.000.000.000; jam=24/7",
   "qr-image candidate: https://pandora-188z.online//dsuown9evwz4y.cloudfront.net/Images/providers/VPOWER/AEJMPQRSTVWY.jpg?v=20250528",
-  "qr-image candidate: https://pandora-188z.online//dsuown9evwz4y.cloudfront.net/Images/apk-qrcodes/TY8.jpg?v=20250528"
+  "qr-image candidate: https://pandora-188z.online//dsuown9evwz4y.cloudfront.net/Images/apk-qrcodes/TY8.jpg?v=20250528",
+  "Kelemahan PG vpayid: payload EMVCo QRIS penuh (NMID, merchant, city, amount) dilewatkan sebagai GET query string pada https://www.vpayid.com/Cashier/qris.html — terekam di log/Referer pihak ketiga; merchant Maria cell (BEKASI) identitas KYC cross-checkable"
  ]
 }

@@ -221,6 +221,15 @@ struct ClusterArtifact {
     warning: Option<String>,
     #[serde(default)]
     apk: Vec<String>,
+    #[serde(default)]
+    cert_timeline: Vec<CertRow>,
+}
+#[derive(Deserialize)]
+struct CertRow {
+    #[serde(default)]
+    not_before: String,
+    #[serde(default)]
+    dns_names: Vec<String>,
 }
 #[derive(Deserialize)]
 struct ClusterMember {
@@ -572,6 +581,17 @@ pub fn build_with_pdf_dir(
     if cluster_total >= 10 {
         book.push("KLASTER_10", format!("\u{2265}10 domain terverifikasi ({cluster_total})"));
     }
+    if let Some(c) = &clu {
+        if c.cert_timeline.len() >= 4 && cluster_total >= 3 {
+            book.push("KLASTER_DOSSIER", format!(
+                "Timeline rotasi sertifikat {} penerbitan ({}..{}) + peta {} domain klaster: bukti infra berputar, bukan domain tunggal",
+                c.cert_timeline.len(),
+                c.cert_timeline.iter().map(|r| r.not_before.clone()).min().unwrap_or_default(),
+                c.cert_timeline.iter().map(|r| r.not_before.clone()).max().unwrap_or_default(),
+                cluster_total
+            ));
+        }
+    }
 
     // LINK_ALT: mirror links (canonical/amphtml/alternates)
     let has_link_alt = contacts_data
@@ -872,6 +892,14 @@ pub fn build_with_pdf_dir(
                 }
                 if !c.apk.is_empty() {
                     tex.push_str(&format!("\\paragraph{{APK}} {}\n\n", esc(&c.apk.join(", "))));
+                }
+                if !c.cert_timeline.is_empty() {
+                    tex.push_str("\\paragraph{Timeline rotasi sertifikat (certspotter/CT log).}\\n");
+                    tex.push_str("\\begin{longtable}{p{3.2cm}p{9.4cm}}\\toprule\\textbf{Not-Before} & \\textbf{Nama pada sertifikat} \\\\\\midrule\n");
+                    for r in &c.cert_timeline {
+                        tex.push_str(&format!("{} & \\texttt{{{}}} \\\\\n", esc(&r.not_before), esc(&r.dns_names.join(", "))));
+                    }
+                    tex.push_str("\\bottomrule\\end{longtable}\n\n");
                 }
                 if let Some(w) = &c.warning {
                     tex.push_str(&format!("\\paragraph{{Peringatan metodologis.}} {}\n\n", esc(w)));

@@ -212,7 +212,8 @@
   "alternate-link": "Hubungan deklaratif antar-domain judol (canonical/amphtml/alternate) yang ditulis operator sendiri di DOM",
   "shared-asset-host": "Host aset/CDN identik pada >=2 domain: cdn.livechatinc.com, www.facebook.com, twitter.com",
   "shared-template-assets": ">=60% nama berkas aset (webp/png/css) identik antara seed dan kubuindah.com — template storefront yang sama, hanya brand diganti",
-  "cluster-10-verified": "14 domain terverifikasi live dengan favicon/tracker identik"
+  "cluster-10-verified": "14 domain terverifikasi live dengan favicon/tracker identik",
+  "cert-rotation-timeline": "18 penerbitan cert (2026-07-23..2026-12-03) via certspotter — rotasi infra terverifikasi"
  },
  "shared_tracker_ids": [
   "fb_pixel:1193406862106878",
@@ -250,5 +251,127 @@
  ],
  "san": [
   "kubutogel.org"
+ ],
+ "cert_timeline": [
+  {
+   "not_before": "2026-07-23",
+   "dns_names": [
+    "kubutogel.org",
+    "www.kubutogel.org"
+   ]
+  },
+  {
+   "not_before": "2026-07-23",
+   "dns_names": [
+    "kubutogel.org",
+    "www.kubutogel.org"
+   ]
+  },
+  {
+   "not_before": "2026-08-16",
+   "dns_names": [
+    "masuk.kubutogel.org"
+   ]
+  },
+  {
+   "not_before": "2026-08-16",
+   "dns_names": [
+    "masuk.kubutogel.org",
+    "www.masuk.kubutogel.org"
+   ]
+  },
+  {
+   "not_before": "2026-11-12",
+   "dns_names": [
+    "*.kubutogel.org",
+    "kubutogel.org"
+   ]
+  },
+  {
+   "not_before": "2026-11-12",
+   "dns_names": [
+    "*.kubutogel.org",
+    "kubutogel.org"
+   ]
+  },
+  {
+   "not_before": "2026-11-12",
+   "dns_names": [
+    "kubutogel.org"
+   ]
+  },
+  {
+   "not_before": "2026-11-12",
+   "dns_names": [
+    "kubutogel.org"
+   ]
+  },
+  {
+   "not_before": "2026-11-24",
+   "dns_names": [
+    "*.kubutogel.org",
+    "kubutogel.org"
+   ]
+  },
+  {
+   "not_before": "2026-11-24",
+   "dns_names": [
+    "*.kubutogel.org",
+    "kubutogel.org"
+   ]
+  },
+  {
+   "not_before": "2026-11-24",
+   "dns_names": [
+    "kubutogel.org"
+   ]
+  },
+  {
+   "not_before": "2026-11-28",
+   "dns_names": [
+    "*.kubutogel.org",
+    "kubutogel.org"
+   ]
+  },
+  {
+   "not_before": "2026-11-28",
+   "dns_names": [
+    "*.kubutogel.org",
+    "kubutogel.org"
+   ]
+  },
+  {
+   "not_before": "2026-11-28",
+   "dns_names": [
+    "kubutogel.org",
+    "www.kubutogel.org"
+   ]
+  },
+  {
+   "not_before": "2026-12-03",
+   "dns_names": [
+    "*.kubutogel.org",
+    "kubutogel.org"
+   ]
+  },
+  {
+   "not_before": "2026-12-03",
+   "dns_names": [
+    "*.kubutogel.org",
+    "kubutogel.org"
+   ]
+  },
+  {
+   "not_before": "2026-12-03",
+   "dns_names": [
+    "kubutogel.org"
+   ]
+  },
+  {
+   "not_before": "2026-12-03",
+   "dns_names": [
+    "kubutogel.org"
+   ]
+  }
  ]
 }
