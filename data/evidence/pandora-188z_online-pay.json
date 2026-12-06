@@ -1,0 +1,20 @@
+{
+ "banks": [],
+ "ewallets": [],
+ "va_prefixes": [],
+ "qris_lines": [
+  "QRIS DINAMIS NMID=ID1026556635096 merchant=Maria cell city=BEKASI CRC=63B8 valid"
+ ],
+ "qris_raw": [
+  "00020101021226670016COM.NOBUBANK.WWW01189360050312600002000214260724000017630303UME51440014ID.CO.QRIS.WWW0303UME0215ID1026556635096520448125303360541110000000.005802ID5910Maria cell6006BEKASI61051711162780108MBQG4YT8062526120600000000000551156820703A010804POSP9918000200010820261206630463B8"
+ ],
+ "deposit_urls": [
+  "https://pandora-188z.online/deposit",
+  "https://www.vpayid.com/Cashier/qris.html"
+ ],
+ "notes": [
+  "PAYMAP instrumen=3 metode deposit (QRIS, Bank/VA, Pulsa) + bank BCA, BNI, BRI, MANDIRI, DANAMON, PERMATA via NEXUSPAY; minimum=Rp10.000; maksimum=Rp1.000.000.000; jam=24/7",
+  "qr-image candidate: https://pandora-188z.online//dsuown9evwz4y.cloudfront.net/Images/providers/VPOWER/AEJMPQRSTVWY.jpg?v=20250528",
+  "qr-image candidate: https://pandora-188z.online//dsuown9evwz4y.cloudfront.net/Images/apk-qrcodes/TY8.jpg?v=20250528"
+ ]
+}

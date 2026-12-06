@@ -1,0 +1,45 @@
+{
+ "captured_at_utc": "2026-12-06T02:18:00Z",
+ "commands": [
+  {
+   "cmd": "curl -sSIL -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWeb...' https://pandora-188z.online/",
+   "output": "HTTP/2 200 \r\ndate: Sun, 06 Dec 2026 02:17:45 GMT\r\ncontent-type: text/html; charset=UTF-8\r\ncache-control: no-cache, private\r\nset-cookie: XSRF-TOKEN=eyJpdiI6ImIyTlBubXkwcllyNDBrU1RUZXhtdEE9PSIsInZhbHVlIjoiTXp1dXBjQXhkUFBMVjhKZTk4dTNNWGZMUEkyUVpGQXg4TXZxUTQzUGRkZjBjNGppU20rZ1Z3NXRTUzhMc0VYVDA3c0J0RkgyYXhsQ3labEVOaU0vRERVZXdFbFNZTy90QXAvbDFxVEY3WlpXQlIzWEhHZTI2ZVJaRVFJN2E0WTkiLCJtYWMiOiI0ZmQ1MjAzZDMwNGFkODJlNWNhODljYzNjYmNmOWMxNDYwYWJmM2M1OTU1YTJlOGY0ZGM0MDIxMDRjNjQ5NTkwIiwidGFnIjoiIn0%3D; expires=Sun, 06 Dec 2026 04:17:45 GMT; Max-Age=7200; path=/; secure; samesite=lax\r\nset-cookie: barongold_session=eyJpdiI6InZlaTg2SC9tWEYvTVdGUWtud3IzcWc9PSIsInZhbHVlIjoiVHBvMmlFSldYYjI5bkZzL3ZqYWZrYWxZUG1uZjNlRndqMXI5OWozSVN5VTlYTytKSTd1bnBkNEZNcXJsN1AzZDBwSVluc2pmTDdJUEo0OFpmNGVjbkx0REh5bjlKV0VTNUhTeHdpWWZ3M1RRTmVZU0VsVDRESXd5OGZGcEtrWnEiLCJtYWMiOiIyN2RjMDQzMGVlZThlZTQzZTQ5OGQ0MTExMDQ0MzRlN2E0YjZjODM0ZDQ3MDkzZGMyNTZjMDA2MDY0YzBjZjA5IiwidGFnIjoiIn0%3D; expires=Sun, 06 Dec 2026 04:17:45 GMT; Max-Age=7200; path=/; secure; httponly; samesite=lax\r\nserver: cloudflare\r\nx-turbo-charged-by: LiteSpeed\r\ncf-cache-status: DYNAMIC\r\nreport-to: {\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=jhgueNEUN2t9inJdmgPRXendu7363vLoM%2FdwyJ3xZdXLMTl%2BnFHJ%2BzgfumRCNifXJSdDdk332X3iIHX4rTfRyzvN6j9rZV2%2FdKYL7Rs8hITLO0l54vVeRCK1KQ9cKRcuKc63QgK%2BaVZI8ZdGx8d40HGE\"}]}\r\nnel: {\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}\r\ncf-ray: a657cbcd69ccf87a-SIN\r\nalt-svc: h3=\":443\"; ma=86400"
+  },
+  {
+   "cmd": "curl -sSL -o /dev/null -w ... https://pandora-188z.online/",
+   "output": "final=https://pandora-188z.online/ code=200 size=643597 hops=0"
+  },
+  {
+   "cmd": "dig +short A pandora-188z.online",
+   "output": ""
+  },
+  {
+   "cmd": "dig +short NS pandora-188z.online",
+   "output": "renan.ns.cloudflare.com.\ntessa.ns.cloudflare.com."
+  },
+  {
+   "cmd": "whois pandora-188z.online | grep -Ei 'registrar|created|expiry'",
+   "output": "Registrar WHOIS Server: whois.namecheap.com\nRegistrar URL: https://www.namecheap.com/\nUpdated Date: 2026-08-24T00:30:54.385Z\nCreation Date: 2026-08-19T00:28:30.893Z\nRegistry Expiry Date: 2027-08-19T00:28:30.893Z\nRegistrar: NameCheap, Inc."
+  },
+  {
+   "cmd": "openssl s_client -connect pandora-188z.online:443 -servername pandora-188z.online | openssl x509 -text",
+   "output": "DNS:pandora-188z.online, DNS:*.pandora-188z.online\nissuer=C=US, O=Google Trust Services, CN=WE1"
+  }
+ ],
+ "tls": {
+  "san": [
+   "pandora-188z.online",
+   "*.pandora-188z.online"
+  ],
+  "issuer": "C=US, O=Google Trust Services, CN=WE1"
+ },
+ "ip_asn_table": [
+  {
+   "ip": "",
+   "asn": "",
+   "org": "",
+   "country": ""
+  }
+ ],
+ "origin_note": "CONNECTED(00000003)"
+}

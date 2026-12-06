@@ -318,8 +318,17 @@ def main(seed, shot=True):
     # 7. payment rails -> {stem}-pay.json (consumed by dossier PAY_* gates)
     rails = subprocess.run(["./crates/judol-hunter/target/release/judol-hunter", "hunt-rails", seed, "--live"],
                            capture_output=True, text=True).stdout
+    prev = {}
+    pp = EV / f"{stem}-pay.json"
+    if pp.exists():
+        try: prev = json.loads(pp.read_text())
+        except Exception: prev = {}
     if rails.strip().startswith("{"):
         ev = json.loads(rails)
+        for k in ("qris_lines", "qris_raw", "deposit_urls"):
+            ev[k] = list(dict.fromkeys(prev.get(k, []) + ev.get(k, []))) or ev.get(k, [])
+        pn = [n for n in prev.get("notes", []) if n not in ev.get("notes", [])]
+        ev["notes"] = pn + ev.get("notes", [])
         # PAY_MAP gate: instrument list + minimum + operating hours, all visible in DOM
         instr = sorted({m.group(0).upper() for m in re.finditer(
             r"\b(bca|bni|bri|bsi|cimb|danamon|mandiri|permata|panin|seabank|jago|neo|maybank|dbs|linkaja|gopay|ovo|dana|shopeepay|qris)\b",

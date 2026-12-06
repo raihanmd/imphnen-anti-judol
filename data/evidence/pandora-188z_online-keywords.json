@@ -1,0 +1,59 @@
+{
+ "captured_at_utc": "2026-12-06T02:18:00Z",
+ "source": "DOM live 643448 byte (data/evidence/pandora-188z_online-raw.html)",
+ "promotional_keywords": [
+  {
+   "kw": "scatter",
+   "count_raw": 12
+  },
+  {
+   "kw": "jackpot",
+   "count_raw": 6
+  },
+  {
+   "kw": "slot gacor",
+   "count_raw": 5
+  },
+  {
+   "kw": "maxwin",
+   "count_raw": 5
+  },
+  {
+   "kw": "slot online",
+   "count_raw": 4
+  },
+  {
+   "kw": "togel",
+   "count_raw": 4
+  },
+  {
+   "kw": "live casino",
+   "count_raw": 3
+  },
+  {
+   "kw": "rtp",
+   "count_raw": 2
+  },
+  {
+   "kw": "deposit",
+   "count_raw": 2
+  },
+  {
+   "kw": "slot88",
+   "count_raw": 2
+  },
+  {
+   "kw": "minimal deposit",
+   "count_raw": 1
+  }
+ ],
+ "gambling_elements": {
+  "title_tag": "PANDORA188: Situs Live Casino &amp;amp; Slot Online Gacor Resmi Terpercaya",
+  "judul_h1": "Hadiah Harian",
+  "deposit_wd": "deposit: 2 hit; withdraw/wd: 0 hit; bonus: 2 hit",
+  "pasaran": "harian",
+  "rtp_mentions": 2
+ },
+ "body_bytes": 643448,
+ "legal_found": true
+}

@@ -1,0 +1,22 @@
+{
+  "submission_id": "SUB-1796524170",
+  "team": "JASKDHOIASJDNKSMCNAC",
+  "seed_domain": "pandora-188z.online",
+  "category_claim": "judol",
+  "found_at": "2026-12-06T02:29:00+07:00",
+  "claims": [
+    {"item_code": "EVID_BASIC", "evidence_page": 3},
+    {"item_code": "EVID_ACTIVE", "evidence_page": 3},
+    {"item_code": "EVID_KEYWORD", "evidence_page": 5},
+    {"item_code": "EVID_FINGERPRINT", "evidence_page": 3},
+    {"item_code": "KLASTER_SIG1", "evidence_page": 7},
+    {"item_code": "PAY_QRIS", "evidence_page": 9},
+    {"item_code": "PAY_MAP", "evidence_page": 9},
+    {"item_code": "ADS_NETWORK", "evidence_page": 3},
+    {"item_code": "LEGAL_CLAIM", "evidence_page": 12}
+  ],
+  "cluster_claim": [],
+  "tools_used": ["judol-hunter (Rust, static+browser pipeline)", "curl", "crt.sh", "searxng (dork engine)", "chromium --dump-dom"],
+  "ai_used": ["deepseek/deepseek-v4.1-flash:uncensored via Netra (api.netraruntime.com) — narrative dossier, keyword orbit, klasifikasi halaman, ekstraksi medan pembayaran"],
+  "contact": "security@raihanmd.xyz"
+}

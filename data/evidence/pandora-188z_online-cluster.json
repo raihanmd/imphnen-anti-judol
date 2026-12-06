@@ -1,0 +1,34 @@
+{
+ "captured_at_utc": "2026-12-06T02:18:31Z",
+ "method": "Parsing <link rel=canonical|amphtml|alternate> dari DOM seed, verifikasi live HTTP per host, ekstraksi tracker-ID + hash favicon sebagai kelas sinyal independen",
+ "members": [
+  {
+   "domain": "pandora-188z.online",
+   "status": "code=200 final=https://pandora-188z.online/ size=643597",
+   "signals": [
+    "outbound-brand-ref"
+   ],
+   "tracker_ids": {
+    "ga": [
+     "UA-118974032-14"
+    ],
+    "fb_pixel": [
+     "2024454385032607",
+     "3628938210734703"
+    ]
+   }
+  }
+ ],
+ "signal_classes": {
+  "alternate-link": "Hubungan deklaratif antar-domain judol (canonical/amphtml/alternate) yang ditulis operator sendiri di DOM"
+ },
+ "shared_tracker_ids": [
+  "fb_pixel:2024454385032607",
+  "fb_pixel:3628938210734703",
+  "ga:UA-118974032-14"
+ ],
+ "san": [
+  "pandora-188z.online",
+  "*.pandora-188z.online"
+ ]
+}
