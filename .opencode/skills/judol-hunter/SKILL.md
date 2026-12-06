@@ -290,3 +290,32 @@ Maka aturan produksi dossier:
    Atau pakai validator: semua claim pages ∈ image pages (tanpa kecuali).
 5. File screenshot harus dinamai `<stem>-home.png` / `<stem>-deposit.png`
    (`stem` = domain dengan titik → underscore) di `data/evidence/`.
+
+## PAY_* butuh NILAI, bukan logo (pelajaran seed 06)
+
+`PAY_BANK` / `PAY_EWALLET` / `PAY_QRIS` yang sah = **nomor rekening / nomor e-wallet /
+NMID yang benar-benar terpampang**, bukan sekadar logo bank di footer. Logo saja
+biasanya ditolak karena tidak ada nilai yang bisa diverifikasi.
+
+Urutan capture yang terbukti (seed `ossapcon2026.com` → operator BOS288):
+
+1. Seed → `amp-*.pages.dev` → `tugasmomoyakin.click/pisang-N` → Cloudflare →
+   portal asli (`link03.bos288i.lol`). Catat rantai ini; itu bahan `LINK_ALT` +
+   `KLASTER_*`.
+2. Cloudflare `Just a moment` tidak lolos di `chromium --headless`; pakai
+   **headful chromium di Xvfb** (`xvfb-run -a google-chrome --remote-debugging-port=9222`).
+3. Registrasi (`#registerForm1`): `user_name`, `password`, `password_confirm`,
+   `mobile_no` (acak, jangan pakai nomor yang sama dua kali), `acc_name` **huruf
+   saja**, `acc_no` acak (nomor yang sama ditolak), `method=Bank`,
+   `select[name=bank_name]=BCA`, centang semua checkbox T&C, captcha 4 digit
+   diisi manual (OCR tidak reliabel — simpan crop besar, baca mata).
+4. Login (`#loginForm`: `#UserName`, `#pwd--login`) → `/welcome` → klik `Deposit`
+   → `/account/deposit`.
+5. Isi Nominal (minimal BOS288 Rp 20.000; di bawah itu QRIS tidak ter-render),
+   klik `TAMPILKAN QRIS`, lalu **crop QR dari screenshot** (`zbarimg --raw`) →
+   payload EMVCo → `judol-hunter qris-parse` → NMID + merchant + kota.
+6. Simpan: `<stem>-deposit.png` (panel deposit + QR + nominal/status),
+   `<stem>-qris-payload.txt`, `<stem>-pay.json`, `<stem>-cluster.json`.
+
+Kombinasi yang paling efisien menuju cap 20: `PAY_QRIS` (8) + `PAY_BANK` (8) +
+`LINK_ALT` (2) + `EVID_BASIC` (1) + `EVID_KEYWORD` (1) = 20 tepat.
