@@ -1,0 +1,50 @@
+From: JASKDHOIASJDNKSMCNAC <security@raihanmd.xyz>
+To: Abuse Desk <abuse@godaddy.com>
+Subject: [Abuse Report] Illegal online-gambling SEO door: narcisistas.com (redirect chain to ALEXISTOGEL gambling operator)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8; format=flowed
+
+Dear Abuse Team,
+
+We report an illegal online-gambling ("judol") site operated for the
+Indonesian market and registered through GoDaddy:
+
+  Seed:      https://narcisistas.com/  (GoDaddy, LLC)
+  Title:     "SLOT DANA | Tips Memilih Situs Slot Deposit DANA Terpercaya 2026"
+             — an SEO spam door promoting illegal slot-gambling deposits
+             (bet 200 perak, deposit 5000, "DAFTAR TANPA REKENING").
+
+What makes this domain notable:
+
+  1. It is a 4-hop paid-traffic redirect chain into a gambling operator:
+     narcisistas.com -> sistas.pages.dev/amp-tips-slot-dana ->
+     icrtec.pages.dev/amp-slot-dana -> kilat.io/bonusmember ->
+     alexisyuji.com/register?referral_code=bonusmember (ALEXISTOGEL).
+     Every "DAFTAR"/"LOGIN" control on the parked fronts feeds this chain.
+     The operator runs 11+ ad pixels (TikTok, Kwai, Meta Pixel, BeMob,
+     roller.ad, ap4r.com) — this is paid advertising for illegal gambling.
+
+  2. The site is a hijacked clone: it loads 155+ static assets from
+     www.mothercare.co.id (a legitimate baby-product store using Magento).
+     A cloned storefront template is being abused to host gambling SEO
+     content at your registrar's domain.
+
+  3. The endpoint operator (ALEXISTOGEL) advertises 15 deposit instruments
+     (BCA, BRI, BNI, MANDIRI, CIMB, MAYBANK, DANAMON, PERMATA, SEABANK,
+     BSI, DANA, OVO, GOPAY, LINKAJA, SHOPEEPAY, QRIS via processor
+     qris-mbs.com/Dynpay), min deposit Rp5.000.
+
+  4. A fabricated "winners feed" script (message_alxgroup.js) generates
+     fake player wins with masked names and random amounts to induce
+     gambling.
+
+Gambling is prohibited in Indonesia (UU ITE, PP 12/2021). We ask that you
+review narcisistas.com for suspension/removal per your AUP, and note that
+the sibling operator domains (alexisyuji.com, alexisquill.com,
+alexistogel.com) and the redirector kilat.io are part of the same network.
+
+A full dossier (PDF with embedded screenshots of the chain, the payment
+configuration, and the ad-pixel inventory) is available on request.
+
+Report generated: 2026-12-06 (UTC).
+Thank you.

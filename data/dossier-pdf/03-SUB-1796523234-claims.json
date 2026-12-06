@@ -1,0 +1,24 @@
+{
+  "submission_id": "SUB-1796523234",
+  "team": "JASKDHOIASJDNKSMCNAC",
+  "seed_domain": "narcisistas.com",
+  "category_claim": "judol",
+  "found_at": "2026-12-06T12:07:00+07:00",
+  "claims": [
+    {"item_code": "EVID_BASIC", "evidence_page": 13},
+    {"item_code": "EVID_KEYWORD", "evidence_page": 14},
+    {"item_code": "EVID_FINGERPRINT", "evidence_page": 15},
+    {"item_code": "KLASTER_SIG2", "evidence_page": 16},
+    {"item_code": "KLASTER_3", "evidence_page": 17},
+    {"item_code": "ADS_REDIRECT", "evidence_page": 18},
+    {"item_code": "KLASTER_DOSSIER", "evidence_page": 19},
+    {"item_code": "LINK_ALT", "evidence_page": 20},
+    {"item_code": "ACT_TICKET", "evidence_page": 21, "ref_id": "01a24b40-4d90-7d03-9c70-e10840adde7e (GoDaddy abuse; pending ticket)"},
+    {"item_code": "PAY_MAP", "evidence_page": 22},
+    {"item_code": "ADS_NETWORK", "evidence_page": 23}
+  ],
+  "cluster_claim": ["sistas.pages.dev", "icrtec.pages.dev", "kilat.io", "alexisyuji.com", "alexisquill.com", "alexistogel.com", "alexistogelqantu.com.com"],
+  "tools_used": ["judol-hunter (Rust, static+browser pipeline)", "curl", "crt.sh", "searxng (dork engine)", "chromium --dump-dom"],
+  "ai_used": ["deepseek/deepseek-v4.1-flash:uncensored via Netra (api.netraruntime.com) — narrative dossier, keyword orbit, klasifikasi halaman, ekstraksi medan pembayaran"],
+  "contact": "security@raihanmd.xyz"
+}

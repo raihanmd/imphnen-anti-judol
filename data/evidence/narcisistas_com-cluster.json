@@ -1,0 +1,200 @@
+{
+ "members": [
+  {
+   "domain": "sistas.pages.dev",
+   "status": "HTTP 200 — hop-2 rantai (hosting gratis Cloudflare Pages); artikel 'Tips Slot DANA' terindeks Google",
+   "signals": [
+    "ads-redirect-hop2",
+    "cloudflare-pages-free-hosting"
+   ]
+  },
+  {
+   "domain": "icrtec.pages.dev",
+   "status": "HTTP 200 — hop-3 rantai, mirror konten sama (amp-slot-dana)",
+   "signals": [
+    "ads-redirect-hop3",
+    "cloudflare-pages-free-hosting"
+   ]
+  },
+  {
+   "domain": "kilat.io",
+   "status": "HTTP 200 — redirector klaster ALEXISTOGEL (/bonusmember→alexisyuji /daftar1→alexisquill /alexis→alexisquill /buktijpalexis /csalexis /prediksialexis /reportalexis)",
+   "signals": [
+    "ads-redirect-hop4",
+    "cluster-redirector"
+   ]
+  },
+  {
+   "domain": "alexisyuji.com",
+   "status": "HTTP 200 — ujung rantai: operator ALEXISTOGEL (register + deposit member; WAF blok curl POST)",
+   "signals": [
+    "operator-backoffice",
+    "brand-alexistogel"
+   ]
+  },
+  {
+   "domain": "alexisquill.com",
+   "status": "HTTP 200 — domain operator aktif (register page, captcha 5-char, /api/register/post XHR)",
+   "signals": [
+    "operator-register",
+    "same-backend"
+   ]
+  },
+  {
+   "domain": "alexistogel.com",
+   "status": "HTTP 200 — domain brand utama (identik backend)",
+   "signals": [
+    "brand-alexistogel"
+   ]
+  },
+  {
+   "domain": "alexistogelqantu.com.com",
+   "status": "HTTP 403 Cloudflare challenge — domain cadangan",
+   "signals": [
+    "brand-alexistogel",
+    "cf-challenge"
+   ]
+  }
+ ],
+ "signal_classes": {
+  "ads-redirect-chain": "Rantai iklan/redirect 4 hop: narcisistas.com → sistas.pages.dev/amp-tips-slot-dana → icrtec.pages.dev/amp-slot-dana → kilat.io/bonusmember → alexisyuji.com/register?referral_code=bonusmember (ujung = operator ALEXISTOGEL, curl tiap hop)",
+  "operator-contact": "Operator ALEXISTOGEL: WA +62 821-1951-4997, Telegram t.me/Alexistogel16 + t.me/Alexistogel5, LiveChat wig.chat, Facebook kilat.io/GROUPFBALX",
+  "template-hijack-mothercare": "narcisistas.com memuat 155+ aset statis dari www.mothercare.co.id (Magento frontend Codilar/mothercare) — template toko ibu-anak sah di-kloning jadi blog slot DANA untuk SEO spam",
+  "payment-config-exposed": "Konfigurasi Dynpay QRIS terekspos di DOM publik (window.qrConfig._bankname): SHOPEEPAY, MANDIRI, BSI, PAPUA, QRIS, SEABANK, CIMB, DANAMON, PERMATA, MAYBANK, DANA, OVO, GOPAY, LINKAJA — loader pihak ketiga qris-mbs.com/qr/script/loader.js",
+  "ad-pixel-farm": "11 piksel iklan aktif di halaman operator (TikTok 1, Kwai 7+, Meta Pixel 1140904865401307, GTM G-E89SVV8TF9 + G-R40SSJES9D) + tracker konversi BeMob rhhhw.bemobtrk.com, ap4r.com, go.atechspace.live, trk.roller.ad — bukti iklan berbayar aktif",
+  "fake-winfeed-js": "Feed pemenang palsu di-generate JS obfuscated (message_alxgroup.js, 28KB): nama tersamar (Ha***pu44) + nominal taruhan acak — manipulasi sosial"
+ },
+ "shared_tracker_ids": [
+  "1140904865401307",
+  "G-E89SVV8TF9",
+  "G-R40SSJES9D"
+ ],
+ "cert_timeline": [
+  {
+   "not_before": "2026-09-08",
+   "dns_names": [
+    "narcisistas.com"
+   ]
+  },
+  {
+   "not_before": "2026-09-13",
+   "dns_names": [
+    "alexistogel.com"
+   ]
+  },
+  {
+   "not_before": "2026-09-15",
+   "dns_names": [
+    "www.narcisistas.com"
+   ]
+  },
+  {
+   "not_before": "2026-09-23",
+   "dns_names": [
+    "course.alexistogel.com"
+   ]
+  },
+  {
+   "not_before": "2026-09-30",
+   "dns_names": [
+    "alexistogel.com"
+   ]
+  },
+  {
+   "not_before": "2026-09-30",
+   "dns_names": [
+    "kilat.io"
+   ]
+  },
+  {
+   "not_before": "2026-10-02",
+   "dns_names": [
+    "alexistogel.com"
+   ]
+  },
+  {
+   "not_before": "2026-10-11",
+   "dns_names": [
+    "narcisistas.com"
+   ]
+  },
+  {
+   "not_before": "2026-10-18",
+   "dns_names": [
+    "www.narcisistas.com"
+   ]
+  },
+  {
+   "not_before": "2026-10-22",
+   "dns_names": [
+    "kilat.io"
+   ]
+  },
+  {
+   "not_before": "2026-10-28",
+   "dns_names": [
+    "toto.alexistogel.com"
+   ]
+  },
+  {
+   "not_before": "2026-10-30",
+   "dns_names": [
+    "narcisistas.com"
+   ]
+  },
+  {
+   "not_before": "2026-10-30",
+   "dns_names": [
+    "www.narcisistas.com"
+   ]
+  },
+  {
+   "not_before": "2026-11-11",
+   "dns_names": [
+    "alexistogel.com"
+   ]
+  },
+  {
+   "not_before": "2026-11-16",
+   "dns_names": [
+    "narcisistas.com"
+   ]
+  },
+  {
+   "not_before": "2026-11-18",
+   "dns_names": [
+    "alexisquill.com"
+   ]
+  },
+  {
+   "not_before": "2026-11-26",
+   "dns_names": [
+    "narcisistas.com"
+   ]
+  },
+  {
+   "not_before": "2026-11-29",
+   "dns_names": [
+    "alexistogel.com"
+   ]
+  },
+  {
+   "not_before": "2026-11-29",
+   "dns_names": [
+    "kilat.io"
+   ]
+  },
+  {
+   "not_before": "2026-11-30",
+   "dns_names": [
+    "alexistogel.com"
+   ]
+  },
+  {
+   "not_before": "2026-12-04",
+   "dns_names": [
+    "alexisyuji.com"
+   ]
+  }
+ ]
+}

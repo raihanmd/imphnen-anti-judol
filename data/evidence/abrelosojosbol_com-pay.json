@@ -1,11 +1,12 @@
 {
-  "banks": [],
-  "ewallets": [],
-  "va_prefixes": [],
-  "qris_lines": [],
-  "qris_raw": [],
-  "deposit_urls": [],
-  "notes": [
-    "qr-image candidate: https://dsuown9evwz4y.cloudfront.net/Images/providers/VPOWER/ABCFHJMOQRUY.jpg?v=0"
-  ]
+ "banks": [],
+ "ewallets": [],
+ "va_prefixes": [],
+ "qris_lines": [],
+ "qris_raw": [],
+ "deposit_urls": [],
+ "notes": [
+  "PAYMAP layanan=deposit rata-rata 1 menit, penarikan rata-rata 5 menit (klaim footer); rails rekening hanya di area member; bonus new member 100% depo 25 bonus 25 (to kecil 3x/5x/7x/10x)",
+  "qr-image candidate: https://dsuown9evwz4y.cloudfront.net/Images/providers/VPOWER/ABCFHJMOQRUY.jpg?v=0"
+ ]
 }

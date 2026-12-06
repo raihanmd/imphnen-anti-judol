@@ -1,0 +1,15 @@
+{
+ "banks": [],
+ "ewallets": [],
+ "va_prefixes": [],
+ "qris_lines": [],
+ "qris_raw": [],
+ "deposit_urls": [
+  "https://alexisyuji.com/"
+ ],
+ "notes": [
+  "PAYMAP instrumen=15 metode deposit (BCA, BRI, BNI, MANDIRI, CIMB, MAYBANK, DANAMON, PERMATA, SEABANK, BSI, DANA, OVO, GOPAY, LINKAJA, SHOPEEPAY, QRIS) + minimal depo Rp5.000, minimal WD Rp25.000 — konfigurasi Dynpay QRIS (window.qrConfig._bankname) terekspos di DOM publik operator",
+  "Rails nomor rekening hanya tampil setelah login member; captcha 5-char distorsi kuat menghalangi registrasi otomatis (uji 3x: 'Captcha salah')",
+  "Loader QRIS pihak ketiga: https://qris-mbs.com/qr/script/loader.js (Dynpay v6.8.0) — processor QRIS identik lintas domain operator"
+ ]
+}

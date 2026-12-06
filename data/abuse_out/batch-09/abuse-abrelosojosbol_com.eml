@@ -1,0 +1,42 @@
+From: JASKDHOIASJDNKSMCNAC <security@raihanmd.xyz>
+To: Abuse Desk <abuse@godaddy.com>
+Subject: [Abuse Report] Illegal gambling front abrelosojosbol.com (NAGAZEUS88) + operator API infra xystem138.com
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8; format=flowed
+
+Dear Abuse Team,
+
+We report an active illegal online-gambling ("judol") site operated for the
+Indonesian market and registered through GoDaddy:
+
+  Seed:      https://abrelosojosbol.com/  (GoDaddy, LLC; Cloudflare fronting)
+  Brand:     NAGAZEUS88 — "Situs Bonus New Member 100% To Kecil" slot/casino
+             front with 36 game providers (PG Soft, Pragmatic, LIVE22,
+             Habanero, JILI, JDB ...), game demo launcher, live winner feed.
+
+Infrastructure of the operator, directly reachable from the public front:
+
+  - smapi.xystem138.com/api/opgateway/v1/op/demo/LaunchGame?opId=l22trgIDR
+    (operator game-gateway API, GoDaddy-registered xystem138.com)
+  - faro-uat.xystem138.com — the operator's UAT/test environment is
+    internet-exposed (TLS certificate in CT logs, 2026-08-04)
+  - The site advertises: deposit processed "rata-rata 1 menit", withdrawal
+    "rata-rata 5 menit", new-member bonus 100% (deposit 25 get 25, to kecil
+    3x/5x/7x/10x).
+  - A server-rendered "winner feed" shows masked usernames with IDR
+    million-scale wins (e.g. duak****8 IDR 2,510,000.00) — unverifiable,
+    manipulative content aimed at Indonesian players.
+  - Registration/login is served by the same front (Telegram/WhatsApp OTP
+    channels); sister domain nagazeus88.com sits behind a Cloudflare
+    challenge.
+
+Gambling is prohibited in Indonesia (UU ITE, PP 12/2021). The front and the
+operator API infrastructure (xystem138.com and subdomains) are both
+GoDaddy-registered, so we ask that you review both for suspension/removal
+per your AUP.
+
+A full dossier (PDF with embedded screenshots of the game lobby, winner
+feed, and service claims) is available on request.
+
+Report generated: 2026-12-06 (UTC).
+Thank you.
