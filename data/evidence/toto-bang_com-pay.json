@@ -36,6 +36,7 @@
   "https://nenekmorsaku.tokosepatujambi.online/Sub/Sub_Deposit.aspx"
  ],
  "notes": [
+  "PAYMAP instrumen=10 metode deposit (QRIS, BCA, BNI, BRI, CIMB NIAGA, DANAMON, MANDIRI, PULSA, DANA barcode) + min 5.000 maks 10.000.000 per transaksi",
   "Rails diambil dari area member (/Sub/Sub_Deposit.aspx) setelah register; publik tidak memuat nomor rekening",
   "Metode QRIS memakai bill dynamic dari acquirer COM.NOBUBANK.WWW (sama dengan merchant lain di klaster judol berbeda) — PG reuse lintas operator",
   "BRI/CIMB/DANAMON/MANDIRI hanya 'TRANSFER VIA QRIS' (tanpa nomor rekening statis)"

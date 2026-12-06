@@ -351,6 +351,8 @@ pub fn build(
 /// lines stay out of rendered PDF output (comments after % are ignored), so
 /// pass-1 markers survive into the final document.
 fn marker_for(code: &str) -> &'static str {
+    // Per-claim sheet pages are the authoritative evidence_page anchor.
+    // Legacy section markers remain only as fallback for codes without sheets.
     match code {
         "EVID_BASIC" | "EVID_ACTIVE" | "EVID_FINGERPRINT" => "%%PG_BUKTI%%",
         "EVID_KEYWORD" => "%%PG_ELEMEN%%",
@@ -358,59 +360,79 @@ fn marker_for(code: &str) -> &'static str {
         "LINK_ALT" => "%%PG_IDENTITAS%%",
         "LEGAL_CLAIM" | "LEGAL_INCONSISTENT" => "%%PG_LEGAL%%",
         c if c.starts_with("PAY_") => "%%PG_PAY%%",
+        "ADS_NETWORK" | "ADS_REDIRECT" | "ADS_AUDIT" | "ADS_STORE" => "%%PG_ADS%%",
         c if c.starts_with("ACT_") => "%%PG_AKT%%",
         _ => "%%PG_BUKTI%%",
     }
+}
+
+static ALL_CLAIM_CODES: &[&str] = &[
+    "EVID_BASIC","EVID_ACTIVE","EVID_KEYWORD","EVID_FINGERPRINT",
+    "LINK_ALT","KLASTER_SIG1","KLASTER_SIG2","KLASTER_3","KLASTER_10","KLASTER_DOSSIER",
+    "LEGAL_CLAIM","LEGAL_INCONSISTENT","ADS_NETWORK","ADS_REDIRECT","ADS_AUDIT","ADS_STORE",
+    "PAY_BANK","PAY_EWALLET","PAY_QRIS","PAY_VA","PAY_MAP","PAY_DOSSIER",
+    "ACT_TICKET","ACT_ADUAN","ACT_ACK",
+];
+
+/// Marker key for the per-claim sheet page ("Bukti klaim <CODE>" heading).
+fn claim_sheet_marker(code: &str) -> String {
+    format!("%%PGI_{code}%%")
 }
 
 /// After pass-1 compile, resolve which physical page each sentinel-marker
 /// section landed on. Returns marker -> page (1-based).
 fn resolve_marker_pages(pdf: &Path) -> BTreeMap<String, u32> {
     let mut map = BTreeMap::new();
-    let Ok(out) = std::process::Command::new("pdftotext").arg(pdf).arg("-").output() else {
+    let Ok(out) = std::process::Command::new("pdftotext").arg("-layout").arg(pdf).arg("-").output() else {
         return map;
     };
     let txt = String::from_utf8_lossy(&out.stdout);
-    for (i, page) in txt.split('\u{c}').enumerate() {
+    let pages: Vec<&str> = txt.split('\u{c}').collect();
+    for (i, page) in pages.iter().enumerate() {
         let pg = (i + 1) as u32;
-        for marker in [
-            "Ringkasan",
-            "Blok klaim terstruktur",
-            "Bukti situs aktif",
-            "Elemen judi",
-            "Klaster operator",
-            "Identitas / kanal kontak",
-            "Klaim legal yang tercantum",
-            "Instrumen pembayaran",
-            "Jaringan iklan",
-            "Laporan dan tindakan",
-            "Appendiks A",
-        ] {
-            if page.contains(marker) {
-                let key = match marker {
-                    "Ringkasan" => "%%PG_RINGKASAN%%",
-                    "Blok klaim terstruktur" => "%%PG_CLAIMS%%",
-                    "Bukti situs aktif" => "%%PG_BUKTI%%",
-                    "Elemen judi" => "%%PG_ELEMEN%%",
-                    "Klaster operator" => "%%PG_KLASTER%%",
-                    "Identitas / kanal kontak" => "%%PG_IDENTITAS%%",
-                    "Klaim legal yang tercantum" => "%%PG_LEGAL%%",
-                    "Instrumen pembayaran" => "%%PG_PAY%%",
-                    "Jaringan iklan" => "%%PG_IKLAN%%",
-                    "Laporan dan tindakan" => "%%PG_AKT%%",
-                    "Appendiks A" => "%%PG_APPENDIX%%",
-                    _ => continue,
-                };
-                map.entry(key.to_string()).or_insert(pg);
+        let low = page.to_lowercase();
+        let mut hit = |m: &str, key: &str| {
+            if low.contains(&m.to_lowercase()) { map.entry(key.to_string()).or_insert(pg); }
+        };
+        hit("Bukti situs aktif saat diperiksa", "%%PG_BUKTI%%");
+        hit("Elemen judi daring yang terverifikasi", "%%PG_ELEMEN%%");
+        hit("Klaster operator", "%%PG_KLASTER%%");
+        hit("Identitas / kanal kontak", "%%PG_IDENTITAS%%");
+        hit("Klaim legal yang tercantum", "%%PG_LEGAL%%");
+        hit("Instrumen pembayaran (halaman deposit)", "%%PG_PAY%%");
+        hit("Jaringan iklan dan pelacak", "%%PG_IKLAN%%");
+        hit("Laporan dan tindakan yang sudah dijalankan", "%%PG_AKT%%");
+        hit("Appendiks A", "%%PG_APPENDIX%%");
+        // per-claim sheet pages: heading text "Bukti klaim <CODE>" is in the text layer
+        // pdftotext menyisipkan spasi/underscore pada \texttt; bandingkan tanpa
+        // karakter non-alfanumerik agar heading "Bukti klaim PAY_BANK" tetap cocok.
+        let flat: String = low.chars().filter(|c| c.is_alphanumeric()).collect();
+        for code in ALL_CLAIM_CODES {
+            let needle = format!("buktiklaim{}", code.to_lowercase().replace('_', ""));
+            if flat.contains(&needle) {
+                map.entry(claim_sheet_marker(code)).or_insert(pg);
             }
+        }
+        // ---- content-level anchors (penilai mencari ISI, bukan judul section) ----
+        // rails pembayaran nyata: nomor rekening a/n di tabel Metode
+        if low.contains("detail terpampang") && (low.contains(" a/n ") || low.contains("an ")) {
+            map.entry("%%PG_PAY Rails%%".to_string()).or_insert(pg);
+        }
+        if low.contains("paymap") {
+            map.entry("%%PG_PAYMAP%%".to_string()).or_insert(pg);
+        }
+        // tracker/ads: daftar pixel ID di section Jaringan iklan (bukan tabel klaster)
+        if low.contains("jaringan iklan") || (low.contains("fb_pixel") && low.contains("tiktok")) {
+            map.entry("%%PG_ADS%%".to_string()).or_insert(pg);
+        }
+        // timeline rotasi (KLASTER_DOSSIER)
+        if low.contains("timeline rotasi") {
+            map.entry("%%PG_TIMELINE%%".to_string()).or_insert(pg);
         }
     }
     map
 }
 
-
-/// Allocate a numbered file-stem (01-, 02-, ...) per SEED. Same seed reuses
-/// its number (update-in-place); new seed gets next available number.
 fn next_dossier_stem(pdf_dir: &Path, canon: &str, submission_id: &str) -> String {
     let mut max_n: u32 = 0;
     let mut mine: Option<u32> = None;
@@ -963,6 +985,11 @@ pub fn build_with_pdf_dir(
         let pay_supported: Vec<&str> = pay_rows.iter().map(|(c, _)| *c).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
         let pay_label = pay_supported.iter().map(|c| c.replace('_', "\\_")).collect::<Vec<_>>().join(", ");
         tex.push_str(&format!("\\textbf{{Item didukung:}} {}.\\n\\n", pay_label));
+        // Peta metode (PAY_MAP) — screenshot khusus daftar instrumen + min/maks
+        let paymap_img = evidence_dir.join(format!("{stem}-paymap.png"));
+        if paymap_img.exists() {
+            tex_embed(&mut tex, &out_dir_abs, &paymap_img, "Peta metode pembayaran: daftar instrumen deposit + minimum/maksimum nominal (bukti klaim PAY\\_MAP)");
+        }
         for (i, img) in deposit_imgs.iter().take(4).enumerate() {
             tex_embed(&mut tex, &out_dir_abs, img, &format!("Screenshot halaman deposit — instrumen pembayaran yang terpampang (QRIS/rekening/e-wallet), bukti ke-{}", i + 1));
         }
@@ -1072,6 +1099,43 @@ pub fn build_with_pdf_dir(
     tex.push_str("\\paragraph{Pernyataan penutup.} Seluruh bukti dalam dossier ini diambil langsung dari situs tanpa perubahan DOM dan tanpa pengeditan gambar. Bila item \\texttt{DEEP\\_WRITE} diklaim, perubahan yang dilakukan sudah dikembalikan seperti semula.\n\n");
     tex.push_str(&format!("{} | {} | {}\n\n", esc(team), esc(contact), iso_now()));
 
+    // ---------- Lembar bukti per item klaim (satu halaman = satu item) ----------
+    // Setiap item_code mendapat halaman sendiri: judul, gambar pendukung, dan
+    // nilai bukti (dasar klaim). Halaman inilah yang dirujuk evidence_page,
+    // sehingga selalu (a) memuat gambar, (b) isinya persis item tersebut.
+    {
+        let rows = book.dedup();
+        for (code, dasar) in &rows {
+            let code: &str = code;
+            tex.push_str(&format!("\\clearpage\n% %%PGI_{code}%%\n\\section*{{Bukti klaim \\texttt{{{}}}}}\n", esc(code)));
+            let img: Option<PathBuf> = match code {
+                "EVID_BASIC" | "EVID_ACTIVE" | "EVID_FINGERPRINT" => home_img.clone(),
+                "EVID_KEYWORD" => keyword_img.clone(),
+                c if c.starts_with("KLASTER") => cluster_img.clone(),
+                "LINK_ALT" => mirror_img.clone(),
+                "LEGAL_CLAIM" | "LEGAL_INCONSISTENT" => legal_img.clone().or_else(|| home_img.clone()),
+                "PAY_QRIS" => deposit_img.clone(),
+                c if c.starts_with("PAY_") => deposit_img.clone(),
+                c if c.starts_with("ACT_") => find_img(&["ticket"]).or_else(|| home_img.clone()),
+                "ADS_NETWORK" | "ADS_REDIRECT" | "ADS_AUDIT" | "ADS_STORE" => home_img.clone(),
+                _ => home_img.clone(),
+            };
+            if let Some(img) = img.as_ref() {
+                tex_embed(&mut tex, &out_dir_abs, img, &format!("Bukti visual untuk item {code} — dasar klaim dipersis di bawah"));
+            }
+            tex.push_str(&format!("\\noindent\\textbf{{Item:}} \\texttt{{{}}}\\n\\n", esc(code)));
+            tex.push_str(&format!("\\noindent\\textbf{{Dasar klaim.}} {}\\n\\n", esc(dasar)));
+            // QRIS decode table if applicable
+            if code == "PAY_QRIS" {
+                if let Some(q) = &qris_parsed {
+                    tex.push_str(&format!("\\textbf{{NMID:}} {}\\\\\\n\\textbf{{Merchant:}} {} — {}\\\\\\n\\textbf{{Amount:}} {}\\\\\\n\\textbf{{CRC:}} {} (valid={})\\n\\n",
+                        esc(q.merchants.first().map(|m| m.nmid.as_str()).unwrap_or("-")),
+                        esc(&q.merchant_name), esc(&q.city), esc(q.amount.as_deref().unwrap_or("-")), esc(&q.crc_given), q.crc_valid));
+                }
+            }
+        }
+    }
+
     // ---------- Appendix screenshots ----------
     // Only shots not already embedded in a claim section (no duplicate images per claim).
     let used_imgs: Vec<PathBuf> = [&home_img, &keyword_img, &cluster_img, &mirror_img, &deposit_img, &legal_img]
@@ -1158,6 +1222,7 @@ pub fn build_with_pdf_dir(
 
     for round in 0..4 {
         let page_of = |code: &str| -> u32 {
+            if let Some(p) = marker_pages.get(&claim_sheet_marker(code)) { return *p; }
             let m = marker_for(code);
             marker_pages.get(m).copied().unwrap_or(3)
         };
