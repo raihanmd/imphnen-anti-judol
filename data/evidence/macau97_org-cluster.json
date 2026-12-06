@@ -1,92 +1,150 @@
 {
- "captured_at_utc": "2026-12-05T23:11:15Z",
- "method": "Parsing <link rel=canonical|amphtml|alternate> dari DOM seed, verifikasi live HTTP per host, ekstraksi tracker-ID + hash favicon sebagai kelas sinyal independen",
  "members": [
   {
-   "domain": "link-vip.totomacau-jaminmenang.online",
-   "status": "code=200 final=https://link-vip.totomacau-jaminmenang.online/ size=80822",
+   "domain": "nenekmorsaku.tokosepatujambi.online",
+   "status": "HTTP 200 — backoffice ASP.NET operator NENEKTOGEL4D (register/login); rails deposit member identik",
    "signals": [
-    "alternate-link"
-   ],
-   "tracker_ids": {}
-  },
-  {
-   "domain": "macau97.org",
-   "status": "code=200 final=https://macau97.org/ size=566631",
-   "signals": [
-    "canonical-link"
-   ],
-   "tracker_ids": {
-    "ga": [
-     "G-17898016",
-     "G-17898017",
-     "G-17898018"
-    ]
-   }
+    "shared-deposit-rails",
+    "operator-backoffice"
+   ]
   },
   {
    "domain": "toto-bang.com",
-   "status": "HTTP 200 (verified live); title: Live Draw Macau ::Toto Macau 4D | Data Macau | Keluaran Macau Hari Ini",
+   "status": "HTTP 301 → toto-joa.com — pintu depan klaster; dossier 02 memakai rails rekening yang sama",
    "signals": [
-    "tracker-id-match"
-   ],
-   "tracker_ids": {
-    "ga": [
-     "G-17898016",
-     "G-17898017",
-     "G-17898018"
-    ]
-   }
+    "shared-deposit-rails",
+    "ads-redirect-chain"
+   ]
   },
   {
-   "domain": "macau-casinobet.com",
-   "status": "HTTP 200 (verified live); title: Live Draw Macau :Result Macau || Toto Macau 4D || Data Macau 2026 || L",
+   "domain": "toto-joa.com",
+   "status": "HTTP 200 — front NENEKTOGEL4D (template Toto Macau 4D)",
    "signals": [
-    "tracker-id-match"
-   ],
-   "tracker_ids": {
-    "ga": [
-     "G-17898016",
-     "G-17898017",
-     "G-17898018"
-    ]
-   }
+    "template-nenektogel4d"
+   ]
   },
   {
-   "domain": "idnmacau.net",
-   "status": "HTTP 200 (verified live); title: Toto Macau 2026 ::Live Draw Macau Data Macau 4D Pengeluaran Macau Hari",
+   "domain": "sukubunga.com",
+   "status": "HTTP 200 — domain broker /daftarnenek /loginnenek → backoffice",
    "signals": [
-    "tracker-id-match"
-   ],
-   "tracker_ids": {
-    "ga": [
-     "G-17898016",
-     "G-17898017",
-     "G-17898018"
-    ]
-   }
+    "ads-redirect-chain"
+   ]
   },
   {
-   "domain": "toto-day.com",
-   "status": "HTTP 200 (verified live); title: Live Draw Macau:: Data Macau 4D Pengeluaran Macau Hari Ini Toto Macau ",
+   "domain": "nenektogel4d-1.com",
+   "status": "Domain konten/promo NENEKTOGEL4D yang dirujuk halaman",
    "signals": [
-    "tracker-id-match"
-   ],
-   "tracker_ids": {
-    "ga": [
-     "G-17898016",
-     "G-17898017",
-     "G-17898018"
-    ]
-   }
+    "brand-token-nenektogel4d"
+   ]
+  },
+  {
+   "domain": "amp.nenektogel4ddhb2.com",
+   "status": "AMP alt-domain yang dirujuk halaman",
+   "signals": [
+    "amphtml-alternate"
+   ]
+  },
+  {
+   "domain": "wings-of-evolution.totomacau-wajibmenang.online",
+   "status": "HTTP 200 — halaman transisi rantai CTA",
+   "signals": [
+    "ads-redirect-chain"
+   ]
+  },
+  {
+   "domain": "link-vip.totomacau-jaminmenang.online",
+   "status": "HTTP 200 — halaman transisi CTA DAFTAR/LOGIN (brand Toto Macau 2026)",
+   "signals": [
+    "ads-redirect-hop"
+   ]
   }
  ],
  "signal_classes": {
-  "alternate-link": "Hubungan deklaratif antar-domain judol (canonical/amphtml/alternate) yang ditulis operator sendiri di DOM",
-  "shared-favicon-sha1": "Favicon byte-identik (sha1:791a03b0265e) pada >=2 domain"
+  "shared-deposit-rails": "Rails deposit identik antar domain klaster: BCA 0955214621 a/n OMAH, BNI 2089022267 a/n RIZKY DARWINA RANGKUTI, PULSA 0813-7160-9670 — satu kelompok penampung dana, banyak pintu domain",
+  "operator-contact": "Operator NENEKTOGEL4D: WA +62 895-6352-03115, Telegram t.me/nenekkusayang",
+  "cert-rotation-timeline": "14 penerbitan sertifikat sepanjang klaster (2026-10-09 s/d 2026-12-04) via certspotter/CT log",
+  "ads-redirect-chain": "Rantai iklan/redirect 3 hop: macau97.org → link-vip.totomacau-jaminmenang.online → sukubunga.com/daftarnenek → nenekmorsaku.tokosepatujambi.online/Register.aspx (ujung = backoffice operator, terverifikasi curl tiap hop)"
  },
- "san": [
-  "*.macau97.org",
-  "macau97.org"
+ "shared_tracker_ids": [],
+ "cert_timeline": [
+  {
+   "not_before": "2026-10-09",
+   "dns_names": [
+    "sukubunga.com"
+   ]
+  },
+  {
+   "not_before": "2026-10-12",
+   "dns_names": [
+    "sukubunga.com"
+   ]
+  },
+  {
+   "not_before": "2026-10-24",
+   "dns_names": [
+    "totomacau-wajibmenang.online"
+   ]
+  },
+  {
+   "not_before": "2026-10-24",
+   "dns_names": [
+    "totomacau-wajibmenang.online"
+   ]
+  },
+  {
+   "not_before": "2026-11-02",
+   "dns_names": [
+    "sukubunga.com"
+   ]
+  },
+  {
+   "not_before": "2026-11-14",
+   "dns_names": [
+    "www.macau97.org"
+   ]
+  },
+  {
+   "not_before": "2026-11-19",
+   "dns_names": [
+    "nenektogel-meroket.totomacau-wajibmenang.online"
+   ]
+  },
+  {
+   "not_before": "2026-11-20",
+   "dns_names": [
+    "*.macau97.org",
+    "macau97.org"
+   ]
+  },
+  {
+   "not_before": "2026-11-26",
+   "dns_names": [
+    "toto-bang.com"
+   ]
+  },
+  {
+   "not_before": "2026-11-26",
+   "dns_names": [
+    "toto-bang.com"
+   ]
+  },
+  {
+   "not_before": "2026-12-02",
+   "dns_names": [
+    "www.toto-joa.com"
+   ]
+  },
+  {
+   "not_before": "2026-12-04",
+   "dns_names": [
+    "toto-joa.com"
+   ]
+  },
+  {
+   "not_before": "2026-12-04",
+   "dns_names": [
+    "toto-joa.com"
+   ]
+  }
  ]
 }

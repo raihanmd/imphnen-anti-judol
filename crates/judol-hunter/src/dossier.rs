@@ -408,7 +408,7 @@ fn resolve_marker_pages(pdf: &Path) -> BTreeMap<String, u32> {
         // karakter non-alfanumerik agar heading "Bukti klaim PAY_BANK" tetap cocok.
         let flat: String = low.chars().filter(|c| c.is_alphanumeric()).collect();
         for code in ALL_CLAIM_CODES {
-            let needle = format!("buktiklaim{}", code.to_lowercase().replace('_', ""));
+            let needle = format!("lembarbuktiitem{}", code.to_lowercase().replace('_', ""));
             if flat.contains(&needle) {
                 map.entry(claim_sheet_marker(code)).or_insert(pg);
             }
@@ -1054,8 +1054,8 @@ pub fn build_with_pdf_dir(
     if has_ads_data {
         book.push("ADS_NETWORK", format!("Pelacak iklan/metrik teridentifikasi pada DOM ({} kelas)", clu.as_ref().map(|c| c.shared_tracker_ids.len()).unwrap_or(0)));
         tex.push_str("% %%PG_IKLAN%%\n\\section*{Jaringan iklan dan pelacak}\n");
-        if let Some(ts) = tracker_summary_opt {
-            tex.push_str(&format!("Pelacak/metriks aktif teridentifikasi pada DOM: {}.\n\n", esc(&ts)));
+        if let Some(ts) = tracker_summary_opt.as_deref() {
+            tex.push_str(&format!("Pelacak/metriks aktif teridentifikasi pada DOM: {}.\n\n", esc(ts)));
         }
     }
     // Suppressed: no empty ads narration.
@@ -1107,7 +1107,7 @@ pub fn build_with_pdf_dir(
         let rows = book.dedup();
         for (code, dasar) in &rows {
             let code: &str = code;
-            tex.push_str(&format!("\\clearpage\n% %%PGI_{code}%%\n\\section*{{Bukti klaim \\texttt{{{}}}}}\n", esc(code)));
+            tex.push_str(&format!("\\clearpage\n% %%PGI_{code}%%\n\\section*{{Lembar bukti item \\texttt{{{}}}}}\n", esc(code)));
             let img: Option<PathBuf> = match code {
                 "EVID_BASIC" | "EVID_ACTIVE" | "EVID_FINGERPRINT" => home_img.clone(),
                 "EVID_KEYWORD" => keyword_img.clone(),
@@ -1123,8 +1123,13 @@ pub fn build_with_pdf_dir(
             if let Some(img) = img.as_ref() {
                 tex_embed(&mut tex, &out_dir_abs, img, &format!("Bukti visual untuk item {code} — dasar klaim dipersis di bawah"));
             }
-            tex.push_str(&format!("\\noindent\\textbf{{Item:}} \\texttt{{{}}}\\n\\n", esc(code)));
+            tex.push_str(&format!("\\noindent\\textbf{{Item:}} \\texttt{{{}}}\\\\[4pt]\\n", esc(code)));
             tex.push_str(&format!("\\noindent\\textbf{{Dasar klaim.}} {}\\n\\n", esc(dasar)));
+            if code.starts_with("ADS_") {
+                if let Some(ts) = tracker_summary_opt.as_deref() {
+                    tex.push_str(&format!("\\noindent\\textbf{{Pelacak/metrik teridentifikasi pada DOM.}} {}\n\n", esc(ts)));
+                }
+            }
             // QRIS decode table if applicable
             if code == "PAY_QRIS" {
                 if let Some(q) = &qris_parsed {

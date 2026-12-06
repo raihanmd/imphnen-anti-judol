@@ -1,37 +1,38 @@
 {
-  "banks": [
-    {
-      "bank": "BCA",
-      "account": "0955214621",
-      "holder": "OMAH"
-    },
-    {
-      "bank": "BNI",
-      "account": "2089022267",
-      "holder": "RIZKY DARWINA RANGKUTI"
-    }
-  ],
-  "ewallets": [
-    {
-      "wallet": "DANA",
-      "number": "deposit pakai barcode/DANA pada form deposit",
-      "holder": "NENEKTOGEL4D"
-    },
-    {
-      "wallet": "PULSA",
-      "number": "0813-7160-9670",
-      "holder": "Minimal deposit 15 ribu"
-    }
-  ],
-  "va_prefixes": [],
-  "qris_lines": [
-    "QRIS merchant tampil pada form deposit (dropdown metode: QRIS)"
-  ],
-  "qris_raw": [],
-  "deposit_urls": [
-    "https://nenektogel4d.com/"
-  ],
-  "notes": [
-    "Dropdown metode deposit: QRIS, BCA, BNI, BRI, CIMB NIAGA, DANAMON, MANDIRI, PULSA, DANA"
-  ]
+ "banks": [
+  {
+   "bank": "BCA",
+   "account": "0955214621",
+   "holder": "OMAH"
+  },
+  {
+   "bank": "BNI",
+   "account": "2089022267",
+   "holder": "RIZKY DARWINA RANGKUTI"
+  }
+ ],
+ "ewallets": [
+  {
+   "wallet": "DANA",
+   "number": "deposit pakai barcode/DANA pada form deposit",
+   "holder": "NENEKTOGEL4D"
+  },
+  {
+   "wallet": "PULSA",
+   "number": "0813-7160-9670",
+   "holder": "Minimal deposit 15 ribu"
+  }
+ ],
+ "va_prefixes": [],
+ "qris_lines": [
+  "QRIS merchant tampil pada form deposit (dropdown metode: QRIS)"
+ ],
+ "qris_raw": [],
+ "deposit_urls": [
+  "https://nenektogel4d.com/"
+ ],
+ "notes": [
+  "PAYMAP instrumen=9 metode deposit (QRIS, BCA, BNI, BRI, CIMB NIAGA, DANAMON, MANDIRI, PULSA, DANA) + min 5.000 maks 10.000.000 per transaksi",
+  "Dropdown metode deposit: QRIS, BCA, BNI, BRI, CIMB NIAGA, DANAMON, MANDIRI, PULSA, DANA"
+ ]
 }

@@ -339,3 +339,20 @@ sebelum bukti selesai dikumpulkan.
   RIZKY DARWINA RANGKUTI, ..., PULSA 0813-7160-9670`. Artifact sudah ada di
   `data/evidence/nenektogel4d-hq/` (rails-dropdown.json, qris-payload.txt,
   deposit-page-1080.png) — tinggal copy ke `<stem>-*` seed terkait.
+
+## Lembar bukti per item (jawaban atas "bukti ditemukan di halaman N")
+
+Penyebab penolakan berulang: evidence_page menunjuk halaman AWAL section,
+sementara isi buktinya (tabel rails, timeline, daftar tracker) jatuh di
+halaman BERIKUTNYA. Panitia menilai per halaman.
+
+Solusi permanen di generator: setiap item_code mendapat **lembar bukti
+sendiri** (section "Lembar bukti item <CODE>", `\clearpage`):
+- gambar bukti (home/keyword/cluster/altlink/deposit/legal/ticket sesuai item),
+- "Item:" + "Dasar klaim:" (nilai persis),
+- tabel NMID/merchant untuk PAY_QRIS,
+- daftar pixel/tracker untuk ADS_*.
+
+`evidence_page` di claims.json resolve ke halaman lembar tersebut via pencocokan
+teks-alphanumeric ("lembarbuktiitem<code>"). Validator: claim page wajib
+memuat gambar DAN heading lembar bukti item yang sama.
